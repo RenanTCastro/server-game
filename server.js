@@ -1,39 +1,63 @@
 // Servidor do jogo: entrega os arquivos da pasta public e conecta os jogadores de cada sala.
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
 const PORTA = process.env.PORT || 3000, PASTA = path.join(__dirname, 'public');
-const MAX_POR_SALA = 10, MAX_SALAS = 200, ENVIO_MS = 40, MAX_BYTES = 4096, MAX_MSG_SEG = 60;
+const MAX_POR_SALA = 10, MAX_SALAS = 200, ENVIO_MS = 33, MAX_BYTES = 4096, MAX_MSG_SEG = 60, FILA_MAX = 32768;
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg' };
 
+/* ---------- arquivos: lista fixa montada ao iniciar, com versao comprimida (.br) quando existe ---------- */
+const arquivos = new Map();
+(function ler(dir, base) {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const c = path.join(dir, f.name);
+    if (f.isDirectory()) ler(c, base + f.name + '/');
+    else if (!f.name.endsWith('.br')) {
+      const dados = fs.readFileSync(c), soma = b => crypto.createHash('sha1').update(b).digest('hex');
+      let br = 0; // so usa o .br se ele corresponder ao arquivo atual (vale se voce editar o jogo)
+      try { const z = fs.readFileSync(c + '.br'); if (soma(zlib.brotliDecompressSync(z)) === soma(dados)) br = z.length; } catch {}
+      arquivos.set(base + f.name, { c, tam: dados.length, br, tag: '"' + soma(dados).slice(0, 16) + '"', tipo: TIPOS[path.extname(c)] || 'application/octet-stream' });
+    }
+  }
+})(PASTA, '/');
+
 const servidor = http.createServer((req, res) => {
-  let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
-  if (p.endsWith('/')) p += 'index.html';
-  const arq = path.join(PASTA, p);
-  if (!arq.startsWith(PASTA + path.sep) || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404).end(); return; }
-  fs.stat(arq, (e, st) => {
-    if (e || !st.isFile()) { res.writeHead(404).end('Nao encontrado'); return; }
-    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq)] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
-    if (req.method === 'HEAD') res.end(); else fs.createReadStream(arq).pipe(res);
-  });
+  let u; try { u = new URL(req.url, 'http://x'); u.p = decodeURIComponent(u.pathname); } catch { res.writeHead(400).end(); return; }
+  const a = arquivos.get(u.p.endsWith('/') ? u.p + 'index.html' : u.p);
+  if (!a || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404).end('Nao encontrado'); return; }
+  // com ?v=... o navegador guarda o arquivo e nao baixa de novo
+  const h = { 'Content-Type': a.tipo, ETag: a.tag, Vary: 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': u.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache' };
+  if (req.headers['if-none-match'] === a.tag) { res.writeHead(304, h).end(); return; }
+  const br = a.br && /\bbr\b/.test(req.headers['accept-encoding'] || '');
+  if (br) h['Content-Encoding'] = 'br';
+  h['Content-Length'] = br ? a.br : a.tam;
+  res.writeHead(200, h);
+  if (req.method === 'HEAD') res.end(); else fs.createReadStream(br ? a.c + '.br' : a.c).on('error', () => res.destroy()).pipe(res);
 });
 
-const salas = new Map(); // codigo -> Map(id -> {ws, d, novo})
-const wss = new WebSocketServer({ server: servidor, maxPayload: MAX_BYTES });
-const manda = (ws, o) => { if (ws.readyState === 1 && ws.bufferedAmount < 1e6) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
+/* ---------- salas ---------- */
+// as regras do modo Bomba ficam em public/partida.js, o mesmo arquivo que o jogo usa
+let regras = null;
+import('data:text/javascript;base64,' + fs.readFileSync(path.join(PASTA, 'partida.js')).toString('base64')).then(m => { regras = m; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
+const relogio = () => Math.round(performance.now());
+const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'rx', 'rl', 't']);
+const salas = new Map(); // codigo -> Map(id -> {ws, d: estado completo, muda: campos novos, ev: eventos novos})
+const wss = new WebSocketServer({ server: servidor, maxPayload: MAX_BYTES, perMessageDeflate: false });
+let conta = 0;
+const manda = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
 const listar = () => ({ t: 'salas', l: [...salas].slice(0, 50).map(([codigo, s]) => ({ codigo, n: s.size })) });
 const avisarLobby = () => { const m = JSON.stringify(listar()); for (const ws of wss.clients) if (!ws.sala) manda(ws, m); };
+const tudo = s => Object.fromEntries([...s].map(([k, v]) => [k, v.d]));
 
 function sair(ws) {
   const s = salas.get(ws.sala); if (!s) return;
-  s.delete(ws.id); ws.sala = null;
+  s.delete(ws.id); if (!s.size) salas.delete(ws.sala); ws.sala = null;
   const m = JSON.stringify({ t: 'u', j: {}, f: [ws.id] }); for (const j of s.values()) manda(j.ws, m);
-  for (const [k, v] of salas) if (!v.size) salas.delete(k);
   avisarLobby();
 }
 
 wss.on('connection', ws => {
-  ws.id = crypto.randomBytes(6).toString('hex'); ws.sala = null; ws.vivo = true; ws.cota = 0;
+  ws.id = (++conta).toString(36); ws.sala = null; ws.vivo = true; ws.cota = 0;
   ws.on('pong', () => ws.vivo = true);
   ws.on('error', () => {});
   ws.on('close', () => sair(ws));
@@ -41,30 +65,55 @@ wss.on('connection', ws => {
     if (++ws.cota > MAX_MSG_SEG) return;
     let m; try { m = JSON.parse(b); } catch { return; }
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'salas') manda(ws, listar());
+    if (m.t === 'e' && ws.sala && m.d && typeof m.d === 'object') {
+      const j = salas.get(ws.sala)?.get(ws.id); if (!j) return;
+      for (const k in m.d) if (CAMPOS.has(k)) { j.d[k] = m.d[k]; (j.muda ||= {})[k] = m.d[k]; }
+      if (Array.isArray(m.d.ev)) {
+        const s = salas.get(ws.sala); let l = m.d.ev.slice(0, 16);
+        if (s.partida) { // pedidos (letra maiuscula) e acertos vao para as regras; pedidos nao sao repassados
+          const pedido = e => Array.isArray(e) && typeof e[1] === 'string' && /^[A-Z]$/.test(e[1]);
+          for (const e of l) if (Array.isArray(e) && (e[1] === 'h' || pedido(e))) s.partida.evento(ws.id, e[1], e[2], e[3], e[4]);
+          l = l.filter(e => !pedido(e));
+        }
+        j.ev.push(...l); if (j.ev.length > 48) j.ev.splice(0, j.ev.length - 48); }
+    }
+    else if (m.t === 'salas') manda(ws, listar());
     else if (m.t === 'sair') sair(ws);
     else if (m.t === 'entrar' && typeof m.sala === 'string' && /^[A-Z]{4}$/.test(m.sala)) {
       if (ws.sala) sair(ws);
       let s = salas.get(m.sala);
       if (s ? s.size >= MAX_POR_SALA : salas.size >= MAX_SALAS) return manda(ws, { t: 'cheia' });
-      if (!s) salas.set(m.sala, s = new Map());
-      s.set(ws.id, { ws, d: {}, novo: true }); ws.sala = m.sala;
-      manda(ws, { t: 'entrou', id: ws.id, j: Object.fromEntries([...s].map(([k, v]) => [k, v.d])) });
+      if (!s) { salas.set(m.sala, s = new Map()); if (regras.ehBomba(m.sala)) { s.partida = regras.criaPartida(); s.ant = {}; } }
+      s.set(ws.id, { ws, d: {}, muda: null, ev: [] }); ws.sala = m.sala; ws.atrasado = false;
+      manda(ws, { t: 'entrou', id: ws.id, j: tudo(s) });
+      if (s.partida) manda(ws, { t: 'P', S: s.partida.S, a: relogio() });
       avisarLobby();
-    } else if (m.t === 'e' && ws.sala && m.d && typeof m.d === 'object' && !Array.isArray(m.d)) {
-      const j = salas.get(ws.sala)?.get(ws.id); if (j) { j.d = m.d; j.novo = true; }
     }
   });
 });
 
-setInterval(() => { // junta as novidades e envia 25 vezes por segundo
+setInterval(() => { // envia 30 vezes por segundo, so o que mudou e so para quem precisa
   for (const s of salas.values()) {
-    const j = {}; let tem = false;
-    for (const [k, v] of s) if (v.novo) { j[k] = v.d; v.novo = false; tem = true; }
-    if (tem) { const m = JSON.stringify({ t: 'u', j }); for (const v of s.values()) manda(v.ws, m); }
+    let regra = null;
+    if (s.partida) {
+      const a = relogio(); s.partida.passo(new Map([...s].map(([k, v]) => [k, v.d])), a);
+      if (s.partida.suja) { const d = regras.diferenca(s.partida.S, s.ant); if (d) regra = JSON.stringify({ t: 'p', a, ...d }); }
+    }
+    const novos = [];
+    for (const [k, v] of s) if (v.muda || v.ev.length) {
+      const o = v.muda || {}; if (v.ev.length) o.ev = v.ev;
+      novos.push([k, JSON.stringify(k) + ':' + JSON.stringify(o)]); v.muda = null; v.ev = [];
+    }
+    for (const [id, v] of s) {
+      const ws = v.ws;
+      if (ws.bufferedAmount > FILA_MAX) { ws.atrasado = true; continue; } // internet lenta: nao acumula atraso
+      if (ws.atrasado) { ws.atrasado = false; manda(ws, { t: 'tudo', j: tudo(s) }); if (s.partida) manda(ws, { t: 'P', S: s.partida.S, a: relogio() }); continue; }
+      if (regra) manda(ws, regra);
+      let m = ''; for (const [k, t] of novos) if (k !== id) m += (m ? ',' : '') + t;
+      if (m) manda(ws, '{"t":"u","j":{' + m + '}}');
+    }
   }
 }, ENVIO_MS);
 setInterval(() => { for (const ws of wss.clients) ws.cota = 0; }, 1000);
 setInterval(() => { for (const ws of wss.clients) { if (!ws.vivo) { ws.terminate(); continue; } ws.vivo = false; ws.ping(); } }, 20000);
 
-servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA));

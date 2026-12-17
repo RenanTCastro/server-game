@@ -40,15 +40,21 @@ Use HTTPS. O jogo troca sozinho para a conexão segura (wss).
 
 ## Arquivos
 
-- `server.js`: servidor. Os limites ficam no começo (10 por sala, 200 salas, 25 envios por segundo).
+- `server.js`: servidor. Os limites ficam no começo (10 por sala, 200 salas, 30 envios por segundo).
+- Arquivos `.br` em `public`: cópias comprimidas, que deixam o jogo abrir mais rápido. Se você editar um arquivo, o servidor percebe e entrega a versão nova sem compressão.
 - `public/index.html`: o jogo.
 - `public/net.js`: conexão do modo online.
+- `public/partida.js`: regras do modo Bomba (tempos, preços, recompensas, vitórias, local da bomba e nascimentos). O servidor e o jogo usam este mesmo arquivo; depois de mudar, reinicie o servidor.
 - Os outros `.js` em `public`: personagens e a biblioteca 3D.
 
 Se mudar o limite de jogadores, troque em dois lugares: `MAX_POR_SALA` no `server.js` e `MAX` no `public/net.js`.
 
+## Atualizar um servidor que já está no ar
+
+Copie estes arquivos por cima dos antigos, faça o commit e o push. No Render, o novo deploy começa sozinho.
+
 ## Bom saber
 
-- O servidor repassa o que cada jogador envia e não confere os acertos. Está bom para jogar entre amigos. Para abrir ao público, o próximo passo é o servidor calcular tiros, vida e dinheiro, senão dá para trapacear.
+- No modo Bomba o servidor controla vida, dinheiro, compras, tempo e placar, mas acredita nos acertos e na posição que cada jogador informa. Na sala livre ele só repassa o que cada um envia. Está bom para jogar entre amigos. Para abrir ao público, o próximo passo é o servidor calcular tiros, vida e dinheiro, senão dá para trapacear.
 - Nada é salvo: ao reiniciar o servidor, as salas somem.
 - Quem tiver o endereço consegue abrir o jogo e ver os personagens.
