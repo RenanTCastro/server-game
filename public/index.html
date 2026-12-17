@@ -590,7 +590,7 @@ addEventListener('pointermove',e=>{if(e.pointerId===jid)return mvJ(e);if(e.point
 const rel=e=>{if(e.pointerId===jid){jid=null;jx=jy=0;joy.firstElementChild.style.transform=''}if(e.pointerId===lid)lid=null};addEventListener('pointerup',rel);addEventListener('pointercancel',rel);
 /* ---------- you, the gun and the clones ---------- */
 await tick(96,'Chamando os times…');
-const CHF=['./eu.js?v=a207c118c4','./moto.js?v=cb6cc36ba6','./baixo.js?v=9798f152f0','./camuflado.js?v=33b46857cf','./oculos.js?v=f895a1b5cb','./cacheado.js?v=eceeb025db','./branca.js?v=5d87d21183','./ryan.js?v=91d86c501b'],CH=[],CHP=[];
+const CHF=['./eu.js?v=a207c118c4','./moto.js?v=cb6cc36ba6','./baixo.js?v=9798f152f0','./camuflado.js?v=33b46857cf','./oculos.js?v=f895a1b5cb','./cacheado.js?v=eceeb025db','./branca.js?v=5d87d21183','./ryan.js?v=6b1d76f1ac'],CH=[],CHP=[];
 const need=k=>CHP[k]||=import(CHF[k]).then(async m=>{const c=makeChar(T,m.default);await c.ready;c.mat.envMapIntensity=.8;CH[k]=c}).catch(e=>{CHP[k]=null;throw e});
 let w0=0;try{const q=JSON.parse(localStorage.getItem('praca-santa-isabel-tiro'));if(q&&CHF[q.who])w0=q.who}catch{}
 try{await Promise.all([need(w0),need(w0?0:1)])}catch(e){$('lt').textContent='Não consegui carregar o personagem. Recarregue a página.';throw e}
@@ -610,7 +610,7 @@ function q2(out,d,n,d0,n0){const z=tv[0].crossVectors(d,n).normalize(),nn=tv[1].
 const DN=V(0,-1,0),UPV=V(0,1,0);
 function setW(b,q){b.parent.getWorldQuaternion(tq[0]).invert();b.quaternion.copy(tq[0].multiply(q))}
 function arm(b,s,tgt,pole,fd,pn){const[u,f,h]=s>0?[b.uaL,b.faL,b.haL]:[b.uaR,b.faR,b.haR],A=.272,F=.248;const S=u.getWorldPosition(tv[3]),d=tv[4].copy(tgt).sub(S);let l=d.length();d.divideScalar(l);l=clamp(l,.12,.517);const ca=(A*A+l*l-F*F)/(2*A*l),sa=sqrt(max(0,1-ca*ca)),pp=tv[5].copy(pole).addScaledVector(d,-pole.dot(d)).normalize();const E=tv[6].copy(d).multiplyScalar(ca).addScaledVector(pp,sa),W=tv[7].copy(d).multiplyScalar(l).addScaledVector(E,-A).normalize();const N=tv[8].crossVectors(E,W).normalize();setW(u,q2(tq[1],E,N,X0[s],s>0?DN:UPV));u.updateMatrixWorld(true);setW(f,q2(tq[1],W,N,X0[s],s>0?DN:UPV));f.updateMatrixWorld(true);setW(h,q2(tq[1],fd,pn,X0[s],DN));h.updateMatrixWorld(true)}
-function newGuy(foe,w){const A=[0,0,1,.45,0,0,0,.45][w],c=CH[w].make(),g=new T.Mesh(ARM[1].g,gunM);g.castShadow=true;c.root.add(g);const fl=new T.Sprite(new T.SpriteMaterial({map:flT,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));fl.position.set(0,.042,.54);fl.visible=false;g.add(fl);c.gun=g;c.k=w;c.geo=CH[w].tint(null);c.pc=c.pp=0;c.fat=A;c.fl=fl;c.flT=0;c.ph=R()*6;c.rec=0;c.rel=0;c.rx=1;c.hy=0;
+function newGuy(foe,w){const A=[0,0,1,.45,0,0,0,.2][w],c=CH[w].make(),g=new T.Mesh(ARM[1].g,gunM);g.castShadow=true;c.root.add(g);const fl=new T.Sprite(new T.SpriteMaterial({map:flT,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));fl.position.set(0,.042,.54);fl.visible=false;g.add(fl);c.gun=g;c.k=w;c.geo=CH[w].tint(null);c.pc=c.pp=0;c.fat=A;c.fl=fl;c.flT=0;c.ph=R()*6;c.rec=0;c.rel=0;c.rx=1;c.hy=0;
  if(foe){const b=new T.Mesh(new T.CylinderGeometry(A==1?.113:A?.092:.079,A==1?.111:A?.089:.075,.075,18,1,true),std({color:0xc8261a,side:T.DoubleSide,roughness:.8}));b.rotation.z=PI/2;b.position.set(A?.155:.075,A?-.012:-.004,0);c.b.uaL.add(b);const bar=new T.Sprite(new T.SpriteMaterial({color:0xff4a35,depthWrite:false,transparent:true}));bar.position.y=2.02;bar.scale.set(.6,.05,1);c.root.add(bar);c.bar=bar}
  arma(c,1);sc.add(c.root);return c}
 // o: yaw (facing), pitch, mf, ms (forward/side speed), dt
