@@ -36,9 +36,10 @@ const servidor = http.createServer((req, res) => {
 });
 
 /* ---------- salas ---------- */
-// as regras do modo Bomba ficam em public/partida.js, o mesmo arquivo que o jogo usa
-let regras = null;
-import('data:text/javascript;base64,' + fs.readFileSync(path.join(PASTA, 'partida.js')).toString('base64')).then(m => { regras = m; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
+// as regras dos modos Bomba e Corrida ficam em public/partida.js e public/corrida.js, os mesmos arquivos que o jogo usa
+let regras = null, corrida = null;
+const carrega = f => import('data:text/javascript;base64,' + fs.readFileSync(path.join(PASTA, f)).toString('base64'));
+Promise.all([carrega('partida.js'), carrega('corrida.js')]).then(([m, c]) => { regras = m; corrida = c; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
 const relogio = () => Math.round(performance.now());
 const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't']);
 const salas = new Map(); // codigo -> Map(id -> {ws, d: estado completo, muda: campos novos, ev: eventos novos})
@@ -82,8 +83,8 @@ wss.on('connection', ws => {
     else if (m.t === 'entrar' && typeof m.sala === 'string' && /^[A-Z]{4}$/.test(m.sala)) {
       if (ws.sala) sair(ws);
       let s = salas.get(m.sala);
-      if (s ? s.size >= MAX_POR_SALA : salas.size >= MAX_SALAS) return manda(ws, { t: 'cheia' });
-      if (!s) { salas.set(m.sala, s = new Map()); if (regras.ehBomba(m.sala)) { s.partida = regras.criaPartida(); s.ant = {}; } }
+      if (s ? s.size >= (corrida.ehCorrida(m.sala) ? corrida.CR_.max : MAX_POR_SALA) : salas.size >= MAX_SALAS) return manda(ws, { t: 'cheia' });
+      if (!s) { salas.set(m.sala, s = new Map()); if (regras.ehBomba(m.sala)) { s.partida = regras.criaPartida(); s.ant = {}; } else if (corrida.ehCorrida(m.sala)) { s.partida = corrida.criaCorrida(); s.ant = {}; } }
       s.set(ws.id, { ws, d: {}, muda: null, ev: [] }); ws.sala = m.sala; ws.atrasado = false;
       manda(ws, { t: 'entrou', id: ws.id, j: tudo(s) });
       if (s.partida) manda(ws, { t: 'P', S: s.partida.S, a: relogio() });
