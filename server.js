@@ -41,7 +41,7 @@ let regras = null, corrida = null, truco = null, domino = null, mata = null, gol
 const carrega = f => import('data:text/javascript;base64,' + fs.readFileSync(path.join(PASTA, f)).toString('base64'));
 Promise.all([carrega('partida.js'), carrega('corrida.js'), carrega('truco.js'), carrega('domino.js'), carrega('mata.js'), carrega('golzinho.js'), carrega('boxe.js'), carrega('sinuca.js')]).then(([m, c, t, d, mm, g, l, sn]) => { sinuca = sn; boxe = l; gol = g; mata = mm; domino = d; regras = m; corrida = c; truco = t; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
 const relogio = () => Math.round(performance.now());
-const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't', 'bo', 'pa']);
+const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't', 'bo', 'pa', 'yt', 'ca', 'mi', 'mo']);
 const salas = new Map(); // codigo -> Map(id -> {ws, d: estado completo, muda: campos novos, ev: eventos novos})
 const wss = new WebSocketServer({ server: servidor, maxPayload: MAX_BYTES, perMessageDeflate: false });
 let conta = 0;
