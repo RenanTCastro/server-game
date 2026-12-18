@@ -46,7 +46,7 @@ Use HTTPS. O jogo troca sozinho para a conexão segura (wss).
 - `public/net.js`: conexão do modo online.
 - `public/som.js`: todos os sons e a música, gerados por código (sem arquivos de áudio).
 - `public/partida.js`: regras do modo Bomba (tempos, preços, recompensas, vitórias, local da bomba e nascimentos). O servidor e o jogo usam este mesmo arquivo; depois de mudar, reinicie o servidor.
-- `public/corrida.js`, `public/truco.js`, `public/domino.js`, `public/mata.js`: modo Corrida (traçado da pista, bots, 15 s de espera, 8 corredores no máximo, mínimo de 4 contando os bots). O servidor e o jogo usam este mesmo arquivo; depois de mudar, reinicie o servidor.
+- `public/corrida.js`, `public/truco.js`, `public/domino.js`, `public/mata.js`, `public/golzinho.js`: modo Corrida (traçado da pista, bots, 15 s de espera, 8 corredores no máximo, mínimo de 4 contando os bots). O servidor e o jogo usam este mesmo arquivo; depois de mudar, reinicie o servidor.
 - Mapas: a segunda letra do código da sala diz o mapa (`S` = Praça Sant'Ana, qualquer outra = Praça Santa Isabel). Local da bomba e nascimentos de cada mapa ficam em `partida.js` (LUGARES) e as pistas em `corrida.js`.
 - Os outros `.js` em `public`: personagens e a biblioteca 3D.
 
