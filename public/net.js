@@ -51,6 +51,7 @@ async function peloServidor() {
       else if (m.t === 'p') { if (S) { S = junta(S, m); rede?.aoPartida?.(S, m.a); } }
       else if (m.t === 'v') rede?.aoPrivado?.(m.v); // so para mim: minhas cartas no truco
       else if (m.t === 'm') rede?.aoMesas?.(m.m); // Explorar: quem esta nas mesas de truco e domino
+      else if (m.t === 'c') rede?.aoSom?.(m.c); // na mesa: como esta o som do carro la na praca
       else if (m.t === 'tudo') { jog = new Map(Object.entries(m.j)); ver(); }
       else if (m.t === 'cheia') { sala = null; okEntrar?.n(new Error('cheia')); okEntrar = null; }
       else if (m.t === 'u') { // so chegam os campos que mudaram

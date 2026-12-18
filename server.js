@@ -42,6 +42,7 @@ const carrega = f => import('data:text/javascript;base64,' + fs.readFileSync(pat
 Promise.all([carrega('partida.js'), carrega('corrida.js'), carrega('truco.js'), carrega('domino.js'), carrega('mata.js'), carrega('golzinho.js'), carrega('boxe.js'), carrega('sinuca.js')]).then(([m, c, t, d, mm, g, l, sn]) => { sinuca = sn; boxe = l; gol = g; mata = mm; domino = d; regras = m; corrida = c; truco = t; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
 const relogio = () => Math.round(performance.now());
 const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't', 'bo', 'pa', 'yt', 'ca', 'mi', 'mo']);
+const limpoSom = y => Array.isArray(y) && typeof y[0] === 'string' && /^[\w-]{11}$/.test(y[0]) && Number.isFinite(y[1]) ? [y[0], y[1]] : 0;
 const ehExp = c => c[0] === 'E'; // Explorar: a sinuca roda na sala; truco e dominó ficam nas salas T e D com as mesmas letras
 const salas = new Map(); // codigo -> Map(id -> {ws, d: estado completo, muda: campos novos, ev: eventos novos})
 const wss = new WebSocketServer({ server: servidor, maxPayload: MAX_BYTES, perMessageDeflate: false });
@@ -129,6 +130,9 @@ setInterval(() => seguro('mesas', () => { // mostra na praca quem esta sentado e
   for (const [cod, s] of salas) if (ehExp(cod)) {
     const de = l => [...(salas.get(l + cod.slice(1))?.values() || [])].slice(0, 8).map(v => [typeof v.d.n === 'string' ? v.d.n.slice(0, 14) : '', Number.isInteger(v.d.c) ? v.d.c : 0]);
     const t = JSON.stringify({ t: 'm', m: { T: de('T'), D: de('D') } }); for (const v of s.values()) if (v.ms !== t) { v.ms = t; manda(v.ws, t); }
+    const som = { p: null }; let n = -1; // carro de som: vai tambem para quem esta sentado
+    for (const { d } of s.values()) { if (Number.isInteger(d.pa) && d.pa > (som.pa || 0)) { som.pa = d.pa; som.yt = limpoSom(d.yt); } if (Array.isArray(d.ca) && d.ca.length === 7 && d.ca.every(Number.isFinite) && d.ca[1] > n) { n = d.ca[1]; som.p = [Math.round(d.ca[2]), Math.round(d.ca[3])]; } }
+    const c = JSON.stringify({ t: 'c', c: som }); for (const l of ['T', 'D']) for (const v of salas.get(l + cod.slice(1))?.values() || []) if (v.sm !== c) { v.sm = c; manda(v.ws, c); }
   }
 }), 1000);
 setInterval(() => { for (const ws of wss.clients) { if (!ws.vivo) { ws.terminate(); continue; } ws.vivo = false; ws.ping(); } }, 20000);
