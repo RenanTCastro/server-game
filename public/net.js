@@ -49,6 +49,7 @@ async function peloServidor() {
       else if (m.t === 'entrou') { meu = m.id; antes = {}; jog = new Map(Object.entries(m.j)); okEntrar?.ok(); okEntrar = null; caiu(false, true); ver(); }
       else if (m.t === 'P') { S = m.S; rede?.aoPartida?.(S, m.a); }
       else if (m.t === 'p') { if (S) { S = junta(S, m); rede?.aoPartida?.(S, m.a); } }
+      else if (m.t === 'v') rede?.aoPrivado?.(m.v); // so para mim: minhas cartas no truco
       else if (m.t === 'tudo') { jog = new Map(Object.entries(m.j)); ver(); }
       else if (m.t === 'cheia') { sala = null; okEntrar?.n(new Error('cheia')); okEntrar = null; }
       else if (m.t === 'u') { // so chegam os campos que mudaram
@@ -60,7 +61,7 @@ async function peloServidor() {
   });
   await espera(liga(), 60000); // servidor gratuito pode levar um minuto para acordar
   return rede = {
-    tipo: 'servidor', aoPartida: null,
+    tipo: 'servidor', aoPartida: null, aoPrivado: null,
     salas(cb) { lista = cb; cb(ultimas); manda({ t: 'salas' }); },
     entrar(codigo, nome, aoMudar, aoCair) { sala = codigo; S = null; antes = {}; ultEv = 0; mudou = aoMudar; caiu = aoCair; return espera(new Promise((ok, n) => { okEntrar = { ok, n }; manda({ t: 'entrar', sala }); }), 8000); },
     enviar(d) {

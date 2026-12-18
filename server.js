@@ -36,10 +36,10 @@ const servidor = http.createServer((req, res) => {
 });
 
 /* ---------- salas ---------- */
-// as regras dos modos Bomba e Corrida ficam em public/partida.js e public/corrida.js, os mesmos arquivos que o jogo usa
-let regras = null, corrida = null;
+// as regras dos modos Bomba, Corrida e Truco ficam em public/partida.js, corrida.js e truco.js, os mesmos arquivos que o jogo usa
+let regras = null, corrida = null, truco = null;
 const carrega = f => import('data:text/javascript;base64,' + fs.readFileSync(path.join(PASTA, f)).toString('base64'));
-Promise.all([carrega('partida.js'), carrega('corrida.js')]).then(([m, c]) => { regras = m; corrida = c; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
+Promise.all([carrega('partida.js'), carrega('corrida.js'), carrega('truco.js')]).then(([m, c, t]) => { regras = m; corrida = c; truco = t; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
 const relogio = () => Math.round(performance.now());
 const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't']);
 const salas = new Map(); // codigo -> Map(id -> {ws, d: estado completo, muda: campos novos, ev: eventos novos})
@@ -83,8 +83,8 @@ wss.on('connection', ws => {
     else if (m.t === 'entrar' && typeof m.sala === 'string' && /^[A-Z]{4}$/.test(m.sala)) {
       if (ws.sala) sair(ws);
       let s = salas.get(m.sala);
-      if (s ? s.size >= (corrida.ehCorrida(m.sala) ? corrida.CR_.max : MAX_POR_SALA) : salas.size >= MAX_SALAS) return manda(ws, { t: 'cheia' });
-      if (!s) { salas.set(m.sala, s = new Map()); if (regras.ehBomba(m.sala)) { s.partida = regras.criaPartida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } else if (corrida.ehCorrida(m.sala)) { s.partida = corrida.criaCorrida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } }
+      if (s ? s.size >= (corrida.ehCorrida(m.sala) ? corrida.CR_.max : truco.ehTruco(m.sala) ? truco.CT.max : MAX_POR_SALA) : salas.size >= MAX_SALAS) return manda(ws, { t: 'cheia' });
+      if (!s) { salas.set(m.sala, s = new Map()); if (regras.ehBomba(m.sala)) { s.partida = regras.criaPartida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } else if (corrida.ehCorrida(m.sala)) { s.partida = corrida.criaCorrida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } else if (truco.ehTruco(m.sala)) { s.partida = truco.criaTruco(); s.ant = {}; } }
       s.set(ws.id, { ws, d: {}, muda: null, ev: [] }); ws.sala = m.sala; ws.atrasado = false;
       manda(ws, { t: 'entrou', id: ws.id, j: tudo(s) });
       if (s.partida) manda(ws, { t: 'P', S: s.partida.S, a: relogio() });
@@ -108,8 +108,9 @@ setInterval(() => { // envia 30 vezes por segundo, so o que mudou e so para quem
     for (const [id, v] of s) {
       const ws = v.ws;
       if (ws.bufferedAmount > FILA_MAX) { ws.atrasado = true; continue; } // internet lenta: nao acumula atraso
-      if (ws.atrasado) { ws.atrasado = false; manda(ws, { t: 'tudo', j: tudo(s) }); if (s.partida) manda(ws, { t: 'P', S: s.partida.S, a: relogio() }); continue; }
+      if (ws.atrasado) { ws.atrasado = false; v.pv = null; manda(ws, { t: 'tudo', j: tudo(s) }); if (s.partida) manda(ws, { t: 'P', S: s.partida.S, a: relogio() }); continue; }
       if (regra) manda(ws, regra);
+      if (s.partida?.privado) { const p = JSON.stringify(s.partida.privado(id)); if (p !== v.pv) { v.pv = p; manda(ws, '{"t":"v","v":' + p + '}'); } } // cartas: cada um so recebe as suas
       let m = ''; for (const [k, t] of novos) if (k !== id) m += (m ? ',' : '') + t;
       if (m) manda(ws, '{"t":"u","j":{' + m + '}}');
     }
