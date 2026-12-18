@@ -21,7 +21,30 @@ function disparo({ dur, corte, corpo, grave, kg, cauda, kc, eco }) {
 const metal = (d, n, t0, fs, k, v, ch = .6) => { const i0 = Math.floor(t0 * SR), f = filtro(); for (let i = i0; i < n; i++) { const t = (i - i0) / SR; if (t * k > 9) break; const x = rnd(); let s = (x - f(x, 1800)) * env(t, .0005, k * 1.8) * ch; fs.forEach((h, j) => s += Math.sin(PI2 * h * t + j) * env(t, .0005, k * (1 + j * .35)) / fs.length); d[i] += s * v; } };
 const raspa = (d, n, t0, l, hz, v) => { const i0 = Math.floor(t0 * SR), m = Math.floor(l * SR), f = filtro(), g = filtro(); for (let i = 0; i < m && i0 + i < n; i++) { const x = rnd(), p = i / m; d[i0 + i] += (f(x, hz * (1 + p)) - g(x, hz * .4)) * Math.sin(Math.PI * p) * v; } };
 
+// pancadao do carro de som: tres batidas proprias, 8 compassos cada, que emendam no comeco
+export const PANC = [{ bpm: 130, tom: 45 }, { bpm: 150, tom: 43 }, { bpm: 132, tom: 41 }];
+function pancadao(k) {
+  const { bpm, tom } = PANC[k], st = SR * 15 / bpm, n = Math.round(st * 128), d = new Float32Array(n), hz = m => 440 * 2 ** ((m - 69) / 12);
+  const poe = (p, dur, f) => { const i0 = Math.round(p * st), m = Math.floor(dur * SR); for (let i = 0; i < m; i++) d[(i0 + i) % n] += f(i / SR) * Math.min(1, (m - i) / 120); };
+  const bum = (p, m, v = 1, l = .42) => { let f = 0; const h = hz(m); poe(p, l, t => { f += PI2 * (h + 150 * Math.exp(-t * 42)) / SR; return Math.tanh(2.6 * Math.sin(f) * env(t, .002, 5.2)) * v; }); };
+  const tcha = (p, v = .5) => { const a = filtro(), b = filtro(); poe(p, .16, t => { const x = rnd(), y = x - a(x, 900); return b(y, 6500) * (env(t, .001, 34) + .5 * env(t - .012, .001, 60)) * v * 1.7 + Math.sin(PI2 * 210 * t) * env(t, .001, 40) * v * .6; }); };
+  const chi = (p, v = .12) => { const a = filtro(); poe(p, .05, t => { const x = rnd(); return (x - a(x, 6000)) * env(t, .0005, 90) * v; }); };
+  const tom_ = (p, h, v = .45) => { let f = 0; poe(p, .18, t => { f += PI2 * h * (1 + .5 * Math.exp(-t * 30)) / SR; return Math.sin(f) * env(t, .001, 18) * v; }); };
+  const corneta = (p, m, l, v = .16) => { let f = 0; const a = filtro(), h = hz(m); poe(p, l * st / SR, t => { f += h * (1 + .006 * Math.sin(t * 34)) / SR; const x = f % 1; return a((x < .5 ? 1 : -1) * .6 + (x * 2 - 1) * .6, 3200) * Math.min(1, t * 160) * Math.exp(-t * 3) * v; }); };
+  const ei = (p, m, v = .5) => { let f = 0; const h = hz(m); const F = [[560, 1], [1750, .6], [2500, .3]]; poe(p, .20, t => { f += PI2 * h * (1 + .10 * Math.exp(-t * 22)) / SR; let y = 0; for (let q = 1; q < 14; q++) { let g = 0; for (const [c, w] of F) g += w / (1 + ((q * h - c) / 130) ** 2); y += Math.sin(f * q) * g; } return y * env(t, .006, 11) * v * .55; }); };
+  for (let c = 0; c < 8; c++) { const o = c * 16, vira = c % 4 === 3, quieto = c === 4;
+    if (k === 0) { for (const [p, m] of [[0, 0], [8, 0], [10, 3]]) if (!quieto || p < 8) bum(o + p, tom - 12 + m, .95); for (const p of [3, 6, 12]) tcha(o + p); for (const p of [2, 5, 9, 13, 14]) tom_(o + p, p % 2 ? 190 : 250, .30); for (let p = 0; p < 16; p += 2) chi(o + p + 1);
+      if (c > 1) for (const [p, m, l] of [[0, 24, 2], [3, 27, 2], [6, 24, 2], [8, 31, 2], [11, 29, 1.5], [13, 27, 2]]) corneta(o + p, tom + m + (c % 2 ? -2 : 0), l); ei(o + 4, tom + 12); ei(o + 11, tom + 15, .4); if (vira) for (const p of [12, 13, 14, 15]) tcha(o + p, .35); }
+    if (k === 1) { for (const p of vira ? [0, 3, 6, 8, 10, 12, 13, 14] : [0, 3, 6, 10, 13]) bum(o + p, tom - 12 + (p === 10 ? 5 : p === 13 ? 3 : 0), .95, .26); for (const p of [4, 12]) tcha(o + p, .62); for (let p = 0; p < 16; p++) chi(o + p, p % 4 === 2 ? .2 : .08); for (const p of [0, 3, 6, 8, 11, 14]) ei(o + p, tom + 12 + [0, 0, 3, 0, 5, 3][[0, 3, 6, 8, 11, 14].indexOf(p)], .42);
+      if (c > 3) for (const [p, m, l] of [[2, 36, 1], [4, 39, 1], [6, 36, 1], [10, 34, 1], [12, 36, 3]]) corneta(o + p, tom + m, l, .12); }
+    if (k === 2) { for (const p of [0, 4, 8, 12]) if (!quieto || p < 4) bum(o + p, tom - 12, 1, .22); for (const p of [4, 12]) tcha(o + p, .5); for (const p of [2, 6, 10, 14]) { chi(o + p, .26); bum(o + p, tom + [0, 0, 3, -2][c % 4], .55, .20); }
+      for (const [p, m] of [[0, 0], [3, 0], [6, 3], [8, 7], [11, 5], [14, 3]]) corneta(o + p, tom + 24 + m + [0, 0, 3, -2][c % 4], 1.8, .17); if (c % 2) for (const p of [8, 10, 12, 14]) ei(o + p, tom + 12, .42); if (vira) for (let p = 8; p < 16; p++) tcha(o + p, .15 + p * .02); }
+  }
+  let p = 0; for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * 1.15); p = Math.max(p, Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] *= .92 / p; return d;
+}
+
 const RECEITA = {
+  panc0: () => pancadao(0), panc1: () => pancadao(1), panc2: () => pancadao(2),
   tiro0: () => disparo({ dur: .75, corte: 2600, corpo: 34, grave: 130, kg: 30, cauda: .30, kc: 8, eco: [[.085, .13], [.19, .08]] }),
   tiro1: () => disparo({ dur: .70, corte: 3300, corpo: 40, grave: 105, kg: 34, cauda: .30, kc: 9, eco: [[.07, .12], [.16, .07]] }),
   tiro2: () => disparo({ dur: 1.25, corte: 1700, corpo: 17, grave: 74, kg: 13, cauda: .55, kc: 5, eco: [[.11, .20], [.25, .12]] }),
@@ -88,7 +111,7 @@ export function baiao() {
 }
 
 export function criaSom(teste) {
-  let C = teste || null, mestre, efe, amb, mus, nivel = { efeitos: .8, ambiente: .5, musica: .4, mudo: false }, ox = 0, oz = 0, oy = 0, vozes = 0, fundo = null, menu = null, noite = 0, sol = 1, prox = 3, espera = 4, mot = null;
+  let C = teste || null, mestre, efe, amb, mus, nivel = { efeitos: .8, ambiente: .5, musica: .4, mudo: false }, ox = 0, oz = 0, oy = 0, vozes = 0, fundo = null, menu = null, noite = 0, sol = 1, prox = 3, espera = 4, mot = null, par = null;
   const B = {}, buf = k => B[k] ||= (() => { const d = RECEITA[k](), b = C.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); return b; })();
   const alvo = (p, v, s = .15) => p.setTargetAtTime(v, C.currentTime, s);
   function monta() { mestre = C.createGain(); const c = C.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 7; c.attack.value = .002; c.release.value = .16; const l = C.createWaveShaper(), k = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, y = Math.abs(x); k[i] = Math.sign(x) * (y < .6 ? y : .6 + .34 * Math.tanh((y - .6) / .34)); } l.curve = k; mestre.connect(c).connect(l).connect(C.destination); /* teto suave: muita gente atirando nao estoura */ [efe, amb, mus] = [0, 0, 0].map(() => { const g = C.createGain(); g.connect(mestre); return g; }); aplica(0.001); }
@@ -119,6 +142,13 @@ export function criaSom(teste) {
       if (!pronto()) return; if (!mot) { if (!lig) return; const a = C.createOscillator(), b = C.createOscillator(), f = C.createBiquadFilter(), g = C.createGain(), q = C.createGain(); a.type = 'sawtooth'; b.type = 'square'; q.gain.value = .45; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0; a.connect(f); b.connect(q).connect(f); f.connect(g).connect(efe); a.start(); b.start(); mot = { a, b, f, g }; }
       const m = v < 4.5 ? v / 4.5 : v < 8.5 ? .45 + (v - 4.5) / 4 * .55 : .55 + (v - 8.5) / 4 * .45, h = 34 + 62 * m; let k = lig ? .10 + .07 * m : 0; if (x !== undefined) k /= 1 + (Math.hypot(x - ox, z - oz) / 8) ** 1.6; // tres marchas
       alvo(mot.a.frequency, h, .07); alvo(mot.b.frequency, h * .5 + Math.random() * .8, .05); alvo(mot.f.frequency, 320 + 900 * m, .1); alvo(mot.g.gain, k, lig ? .08 : .12);
+    },
+    // carro de som: k = musica (0 a 2) ou -1 desligado. Volta em que batida esta; -1 se o som do aparelho nao esta tocando
+    paredao(k, x, z) {
+      if (par && (k < 0 || par.k !== k)) { const p = par; par = null; alvo(p.g.gain, 0, .05); setTimeout(() => { try { p.s.stop(); p.p.disconnect(); } catch { } }, 400); } if (k < 0 || !pronto()) return -1;
+      if (!par) { const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(), p = C.createStereoPanner ? C.createStereoPanner() : C.createGain(); s.buffer = buf('panc' + k); s.loop = true; f.type = 'lowpass'; g.gain.value = 0; s.connect(f).connect(g).connect(p).connect(mus); s.start(); par = { k, s, f, g, p, t0: C.currentTime }; }
+      const dx = x - ox, dz = z - oz, l = Math.hypot(dx, dz), pan = l > 1 ? (dx * Math.cos(oy) - dz * Math.sin(oy)) / l * Math.min(1, l / 5) * .7 : 0; alvo(par.g.gain, 1.5 / (1 + (l / 13) ** 1.7), .12); alvo(par.f.frequency, 350 + 16000 / (1 + (l / 20) ** 2), .12); if (par.p.pan) alvo(par.p.pan, pan, .08);
+      return (C.currentTime - par.t0) * PANC[k].bpm / 60;
     },
     // quadro a quadro: pausado baixa o ambiente; no menu toca a musica
     ambiente(dt, { jogo, pausa, n, x, z }) {
