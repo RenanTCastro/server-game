@@ -40,7 +40,7 @@ const servidor = http.createServer((req, res) => {
 let regras = null;
 import('data:text/javascript;base64,' + fs.readFileSync(path.join(PASTA, 'partida.js')).toString('base64')).then(m => { regras = m; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
 const relogio = () => Math.round(performance.now());
-const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'rx', 'rl', 't']);
+const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't']);
 const salas = new Map(); // codigo -> Map(id -> {ws, d: estado completo, muda: campos novos, ev: eventos novos})
 const wss = new WebSocketServer({ server: servidor, maxPayload: MAX_BYTES, perMessageDeflate: false });
 let conta = 0;

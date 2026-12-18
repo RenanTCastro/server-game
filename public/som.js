@@ -53,6 +53,7 @@ const RECEITA = {
   latido: () => grava(.5, (d, n) => { for (const [q, v] of [[0, 1], [.24, .85]]) { let f = 0; const a = filtro(), b = filtro(); for (let i = Math.floor(q * SR); i < n; i++) { const t = i / SR - q; if (t > .19) break; const g = Math.sin(Math.PI * Math.min(1, t / .17)) ** .7; f += PI2 * (330 + 260 * Math.sin(Math.PI * Math.min(1, t / .15))) / SR; let s = 0; for (let h = 1; h < 9; h++) s += Math.sin(f * h) / h * (h == 3 || h == 4 ? 1.8 : 1); d[i] += (a(Math.tanh(s * 1.4), 2300) + b(rnd(), 1700) * .5) * g * v; } } }),
   piado: () => grava(.55, (d, n) => { let q = 0; while (q < .42) { const l = .05 + Math.random() * .05, f0 = 2600 + Math.random() * 1500, df = rnd() * 1400; let f = 0; for (let i = Math.floor(q * SR); i < Math.min(n, (q + l) * SR); i++) { const p = (i / SR - q) / l; f += PI2 * (f0 + df * p + 260 * Math.sin(p * 18)) / SR; d[i] += Math.sin(f) * Math.sin(Math.PI * p); } q += l + .02 + Math.random() * .07; } }),
   galo: () => grava(1.75, (d, n) => { let f = 0; const K = [[0, 480], [.16, 700], [.22, 560], [.36, 820], [.44, 700], [.60, 960], [1.1, 900], [1.7, 520]], a = filtro(); for (let i = 0; i < n; i++) { const t = i / SR; let k = 0; while (k < K.length - 2 && K[k + 1][0] < t) k++; const p = Math.min(1, (t - K[k][0]) / (K[k + 1][0] - K[k][0])), h = K[k][1] + (K[k + 1][1] - K[k][1]) * p; f += PI2 * h * (1 + .012 * Math.sin(t * 60)) / SR; let s = 0; for (let j = 1; j < 8; j++) s += Math.sin(f * j) / j * (j > 1 && j < 5 ? 1.5 : 1); const buraco = t < .48 ? Math.max(.1, Math.abs(Math.cos(t * 17))) : 1; d[i] = a(Math.tanh(s), 3400) * buraco * Math.min(1, t * 40) * Math.min(1, Math.max(0, (1.7 - t) * 3)); } }),
+  buzina: () => grava(.42, (d, n) => { const a = filtro(); for (let i = 0; i < n; i++) { const t = i / SR; d[i] = a(Math.sign(Math.sin(PI2 * 415 * t)) + .8 * Math.sign(Math.sin(PI2 * 523 * t)), 2600) * Math.min(1, t * 60) * Math.min(1, (.42 - t) * 25); } }),
   // ambientes, emendados para repetir sem corte
   vento: () => volta(6, (d, n) => { const a = filtro(), b = filtro(); for (let i = 0; i < n; i++) d[i] = b(a(rnd(), 420), 420) * (.6 + .4 * Math.sin(PI2 * i / SR / 3)); }),
   grilo: () => volta(4, (d, n) => { for (const [f, r, o, v] of [[4150, 2.5, 0, 1], [3720, 2, .21, .6], [4600, 3, .1, .4]]) for (let i = 0; i < n; i++) { const t = (i / SR + o) * r % 1; if (t < .42) d[i] += Math.sin(PI2 * f * i / SR) * Math.max(0, Math.sin(t / .42 * Math.PI * 4)) * v; } }),
@@ -81,7 +82,7 @@ export function baiao() {
 }
 
 export function criaSom(teste) {
-  let C = teste || null, mestre, efe, amb, mus, nivel = { efeitos: .8, ambiente: .5, musica: .4, mudo: false }, ox = 0, oz = 0, oy = 0, vozes = 0, fundo = null, menu = null, noite = 0, sol = 1, prox = 3, espera = 4;
+  let C = teste || null, mestre, efe, amb, mus, nivel = { efeitos: .8, ambiente: .5, musica: .4, mudo: false }, ox = 0, oz = 0, oy = 0, vozes = 0, fundo = null, menu = null, noite = 0, sol = 1, prox = 3, espera = 4, mot = null;
   const B = {}, buf = k => B[k] ||= (() => { const d = RECEITA[k](), b = C.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); return b; })();
   const alvo = (p, v, s = .15) => p.setTargetAtTime(v, C.currentTime, s);
   function monta() { mestre = C.createGain(); const c = C.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 7; c.attack.value = .002; c.release.value = .16; const l = C.createWaveShaper(), k = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, y = Math.abs(x); k[i] = Math.sign(x) * (y < .6 ? y : .6 + .34 * Math.tanh((y - .6) / .34)); } l.curve = k; mestre.connect(c).connect(l).connect(C.destination); /* teto suave: muita gente atirando nao estoura */ [efe, amb, mus] = [0, 0, 0].map(() => { const g = C.createGain(); g.connect(mestre); return g; }); aplica(0.001); }
@@ -107,6 +108,12 @@ export function criaSom(teste) {
     recarga(w, s, x, z) { const p = em(x, z, 4), v = x === undefined ? .42 : .34; if (w == 2) { for (let i = 0; i < 4; i++) toca('cartucho', v, { ...p, em: s * (.12 + i * .17) }); toca('bomba12', v, { ...p, em: s * .82 }); } else { toca('pente', v, { ...p, em: s * .12 }); toca('encaixe', v, { ...p, em: s * .56 }); toca('ferrolho', v, { ...p, em: s * .56 + .22 * s }); } },
     passo(chao, v, x, z) { toca(chao == 2 ? 'mato' : chao == 1 ? 'piso' : 'pedra', v, { ...em(x, z, 5), var: .14 }); },
     explosao(x, z, g) { toca('explosao', g, { x, z, ref: 30, tom: g > .8 ? 1 : 1.2 }); },
+    // motor da motinha: um so, com giro conforme a velocidade; sem x,z e a minha
+    motor(lig, v = 0, x, z) {
+      if (!pronto()) return; if (!mot) { if (!lig) return; const a = C.createOscillator(), b = C.createOscillator(), f = C.createBiquadFilter(), g = C.createGain(), q = C.createGain(); a.type = 'sawtooth'; b.type = 'square'; q.gain.value = .45; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0; a.connect(f); b.connect(q).connect(f); f.connect(g).connect(efe); a.start(); b.start(); mot = { a, b, f, g }; }
+      const m = v < 4.5 ? v / 4.5 : v < 8.5 ? .45 + (v - 4.5) / 4 * .55 : .55 + (v - 8.5) / 4 * .45, h = 34 + 62 * m; let k = lig ? .10 + .07 * m : 0; if (x !== undefined) k /= 1 + (Math.hypot(x - ox, z - oz) / 8) ** 1.6; // tres marchas
+      alvo(mot.a.frequency, h, .07); alvo(mot.b.frequency, h * .5 + Math.random() * .8, .05); alvo(mot.f.frequency, 320 + 900 * m, .1); alvo(mot.g.gain, k, lig ? .08 : .12);
+    },
     // quadro a quadro: pausado baixa o ambiente; no menu toca a musica
     ambiente(dt, { jogo, pausa, n, x, z }) {
       if (!pronto()) return; if (!fundo) fundo = { vento: laco('vento'), grilo: laco('grilo'), cigarra: laco('cigarra') };
