@@ -13,10 +13,12 @@ export const LUGARES = [
 ];
 export const mapaDe = codigo => codigo[1] === 'S' ? 1 : 0;     // a segunda letra da sala diz o mapa
 export const LOCAIS = LUGARES[0].locais.map(o => ({ ...o })), NASC = LUGARES[0].nasc.map(o => ({ ...o })), RAIO = 5; // os do mapa em uso na tela
-export const ITENS = { w2: 1300, w1: 2700, w3: 4750, c: 650, k: 400 }; // armas, colete, kit
+export const ITENS = { w2: 1300, w1: 2700, w3: 4750, c: 650, k: 400, g1: 300, g2: 400, g3: 200, g4: 300 }; // armas, colete, kit, granada, molotov, bang, fumaca
+export const LIMG = { g1: 1, g2: 1, g3: 2, g4: 1, total: 4 };  // quantas de cada tipo da para carregar
 export const ehBomba = codigo => codigo[0] === 'X';            // salas do modo Bomba comecam com X
 
-const novo = () => ({ e: -1, v: 0, h: 0, c: 0, k: 0, w: 0, m: CFG.dinheiro, a: 0, d: 0, pl: 0, df: 0, g: 0, s: 0 });
+const SEMG = { g1: 0, g2: 0, g3: 0, g4: 0 };
+const novo = () => ({ ...SEMG, e: -1, v: 0, h: 0, c: 0, k: 0, w: 0, m: CFG.dinheiro, a: 0, d: 0, pl: 0, df: 0, g: 0, s: 0 });
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : 0;
 
 export function criaPartida(S0, desvio = 0, mapa = 0) {
@@ -63,7 +65,7 @@ export function criaPartida(S0, desvio = 0, mapa = 0) {
     else if (S.f === 'plantada' && !vivos(1 - S.at).length) encerra(S.at, 'eliminacao');
   }
   function morre(id, por, cabeca) {
-    const j = S.j[id], q = S.j[por]; Object.assign(j, { v: 0, h: 0, w: 0, c: 0, k: 0 }); j.d++;
+    const j = S.j[id], q = S.j[por]; Object.assign(j, SEMG, { v: 0, h: 0, w: 0, c: 0, k: 0 }); j.d++;
     const inim = q && q !== j && q.e !== j.e; if (inim) { q.a++; paga(q, CFG.abate); }
     S.k.push([++abateN, inim ? por : '', id, cabeca ? 1 : 0]); if (S.k.length > 4) S.k.shift();
     if (S.b?.s === 0 && S.b.q === id) solta(id);
@@ -89,12 +91,12 @@ export function criaPartida(S0, desvio = 0, mapa = 0) {
   return {
     S,
     get suja() { const x = suja; suja = false; return x; },
-    // pedidos dos jogadores: K chave de retorno, T equipe, I iniciar, N voltar a sala, B comprar, G largar bomba, h acerto, Q dano de explosao
+    // pedidos dos jogadores: K chave de retorno, T equipe, I iniciar, N voltar a sala, B comprar, G largar bomba, L lancar granada, h acerto, Q dano de explosao
     evento(id, t, a, b, c) {
       const j = S.j[id] ||= (toca(), novo());
       if (t === 'K' && typeof a === 'string' && a.length > 7 && a.length < 40) {
         chave.set(id, a); const f = fora.get(a);
-        if (f && j.e < 0 && S.f !== 'lobby') { fora.delete(a); if (ids(f.e).length < CFG.porEquipe) { Object.assign(j, f, { v: 0, h: 0, w: 0, c: 0, k: 0 }); toca(); } }
+        if (f && j.e < 0 && S.f !== 'lobby') { fora.delete(a); if (ids(f.e).length < CFG.porEquipe) { Object.assign(j, f, SEMG, { v: 0, h: 0, w: 0, c: 0, k: 0 }); toca(); } }
       } else if (t === 'T') {
         const e = a === 0 || a === 1 ? a : -1;
         if (S.f === 'lobby' ? e >= 0 && e !== j.e && ids(e).length >= CFG.porEquipe : j.e >= 0 || e < 0 || ids(e).length > ids(1 - e).length || ids(e).length >= CFG.porEquipe) return;
@@ -103,9 +105,10 @@ export function criaPartida(S0, desvio = 0, mapa = 0) {
       else if (t === 'N') { if (S.f === 'fim') { prontos.add(id); if (Object.keys(S.j).every(i => prontos.has(i))) lobby(); } }
       else if (t === 'B') {
         const p = Object.hasOwn(ITENS, a) ? ITENS[a] : 0; if (!p || S.f !== 'compra' || !j.v || j.m < p) return;
-        if (a === 'c') { if (j.c >= 100) return; j.c = 100; } else if (a === 'k') { if (j.k) return; j.k = 1; } else { const w = +a[1]; if (j.w === w) return; j.w = w; }
+        if (a === 'c') { if (j.c >= 100) return; j.c = 100; } else if (a === 'k') { if (j.k) return; j.k = 1; } else if (a[0] === 'g') { if (j[a] >= LIMG[a] || j.g1 + j.g2 + j.g3 + j.g4 >= LIMG.total) return; j[a]++; } else { const w = +a[1]; if (j.w === w) return; j.w = w; }
         j.m -= p; toca();
       } else if (t === 'G') { if (S.b?.s === 0 && S.b.q === id && j.v && (S.f === 'acao' || S.f === 'compra') && ids(S.at).length > 1) { solta(id); espera.set(id, agora + 2500); } }
+      else if (t === 'L') { const g = 'g' + a; if (emJogo() && j.v && Object.hasOwn(SEMG, g) && j[g] > 0) { j[g]--; toca(); } }
       else if (t === 'h') { const q = S.j[a]; if (emJogo() && j.v && q?.v && q.e !== j.e && a !== id) fere(a, id, num(b, 0, 220), c === 1); }
       else if (t === 'Q') { if (emJogo() && j.v) fere(id, S.j[b] ? b : '', num(a, 0, 200), 0); }
     },

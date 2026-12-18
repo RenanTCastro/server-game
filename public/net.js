@@ -4,7 +4,7 @@
 // Interface: {tipo, salas(cb), entrar(codigo,nome,aoMudar,aoCair), enviar(estado), sair()}
 // No servidor, aoPartida(S, relogio) recebe o estado do modo Bomba; no Claude quem cuida disso e o proprio jogo.
 // aoMudar recebe [{id, eu, d}] com o ultimo estado de cada jogador.
-import { junta } from './partida.js?v=7bb68cfcce';
+import { junta } from './partida.js?v=23e9bb0c03';
 export const MAX = 10;
 const espera = (p, ms) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error('tempo esgotado')), ms))]);
 
