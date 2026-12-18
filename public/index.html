@@ -615,7 +615,7 @@ addEventListener('pointermove',e=>{if(e.pointerId===jid)return mvJ(e);if(e.point
 const rel=e=>{if(e.pointerId===jid){jid=null;jx=jy=0;joy.firstElementChild.style.transform=''}if(e.pointerId===lid)lid=null};addEventListener('pointerup',rel);addEventListener('pointercancel',rel);
 /* ---------- you, the gun and the clones ---------- */
 await tick(96,'Chamando os times…');
-const CHF=['./eu.js?v=a207c118c4','./moto.js?v=cb6cc36ba6','./baixo.js?v=9798f152f0','./camuflado.js?v=33b46857cf','./oculos.js?v=f895a1b5cb','./cacheado.js?v=eceeb025db','./branca.js?v=5d87d21183','./ryan.js?v=6b1d76f1ac','./tom.js?v=87f2d7a4ed'],CH=[],CHP=[];
+const CHF=['./eu.js?v=a207c118c4','./moto.js?v=cb6cc36ba6','./baixo.js?v=9798f152f0','./camuflado.js?v=33b46857cf','./oculos.js?v=f895a1b5cb','./cacheado.js?v=eceeb025db','./branca.js?v=5d87d21183','./ryan.js?v=7eae3260b0','./tom.js?v=87f2d7a4ed'],CH=[],CHP=[];
 const need=k=>CHP[k]||=import(CHF[k]).then(async m=>{const c=makeChar(T,m.default);await c.ready;c.mat.envMapIntensity=.8;CH[k]=c}).catch(e=>{CHP[k]=null;throw e});
 let w0=0;try{const q=JSON.parse(localStorage.getItem('praca-santa-isabel-tiro'));if(q&&CHF[q.who])w0=q.who}catch{}
 try{await Promise.all([need(w0),need(w0?0:1)])}catch(e){$('lt').textContent='Não consegui carregar o personagem. Recarregue a página.';throw e}
