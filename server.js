@@ -36,12 +36,12 @@ const servidor = http.createServer((req, res) => {
 });
 
 /* ---------- salas ---------- */
-// as regras dos modos Bomba, Corrida, Truco e Domino ficam em public/partida.js, corrida.js, truco.js e domino.js, os mesmos arquivos que o jogo usa
-let regras = null, corrida = null, truco = null, domino = null;
+// as regras dos modos Bomba, Corrida, Truco e Domino ficam em public/partida.js, corrida.js, truco.js, domino.js e mata.js (mata-mata), os mesmos arquivos que o jogo usa
+let regras = null, corrida = null, truco = null, domino = null, mata = null;
 const carrega = f => import('data:text/javascript;base64,' + fs.readFileSync(path.join(PASTA, f)).toString('base64'));
-Promise.all([carrega('partida.js'), carrega('corrida.js'), carrega('truco.js'), carrega('domino.js')]).then(([m, c, t, d]) => { domino = d; regras = m; corrida = c; truco = t; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
+Promise.all([carrega('partida.js'), carrega('corrida.js'), carrega('truco.js'), carrega('domino.js'), carrega('mata.js')]).then(([m, c, t, d, mm]) => { mata = mm; domino = d; regras = m; corrida = c; truco = t; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
 const relogio = () => Math.round(performance.now());
-const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't']);
+const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't', 'bo']);
 const salas = new Map(); // codigo -> Map(id -> {ws, d: estado completo, muda: campos novos, ev: eventos novos})
 const wss = new WebSocketServer({ server: servidor, maxPayload: MAX_BYTES, perMessageDeflate: false });
 let conta = 0;
@@ -83,8 +83,8 @@ wss.on('connection', ws => {
     else if (m.t === 'entrar' && typeof m.sala === 'string' && /^[A-Z]{4}$/.test(m.sala)) {
       if (ws.sala) sair(ws);
       let s = salas.get(m.sala);
-      if (s ? s.size >= (corrida.ehCorrida(m.sala) ? corrida.CR_.max : truco.ehTruco(m.sala) || domino.ehDomino(m.sala) ? truco.CT.max : MAX_POR_SALA) : salas.size >= MAX_SALAS) return manda(ws, { t: 'cheia' });
-      if (!s) { salas.set(m.sala, s = new Map()); if (regras.ehBomba(m.sala)) { s.partida = regras.criaPartida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } else if (corrida.ehCorrida(m.sala)) { s.partida = corrida.criaCorrida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } else if (truco.ehTruco(m.sala)) { s.partida = truco.criaTruco(); s.ant = {}; } else if (domino.ehDomino(m.sala)) { s.partida = domino.criaDomino(); s.ant = {}; } }
+      if (s ? s.size >= (corrida.ehCorrida(m.sala) ? corrida.CR_.max : truco.ehTruco(m.sala) ? truco.CT.max : domino.ehDomino(m.sala) ? domino.CD.max : mata.ehMata(m.sala) ? mata.CM.max : MAX_POR_SALA) : salas.size >= MAX_SALAS) return manda(ws, { t: 'cheia' });
+      if (!s) { salas.set(m.sala, s = new Map()); if (regras.ehBomba(m.sala)) { s.partida = regras.criaPartida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } else if (corrida.ehCorrida(m.sala)) { s.partida = corrida.criaCorrida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } else if (truco.ehTruco(m.sala)) { s.partida = truco.criaTruco(); s.ant = {}; } else if (domino.ehDomino(m.sala)) { s.partida = domino.criaDomino(); s.ant = {}; } else if (mata.ehMata(m.sala)) { s.partida = mata.criaMata(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } }
       s.set(ws.id, { ws, d: {}, muda: null, ev: [] }); ws.sala = m.sala; ws.atrasado = false;
       manda(ws, { t: 'entrou', id: ws.id, j: tudo(s) });
       if (s.partida) manda(ws, { t: 'P', S: s.partida.S, a: relogio() });
