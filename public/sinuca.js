@@ -88,7 +88,7 @@ export function criaSinuca(S0, desvio = 0, mapa = 0) {
     // E jogar ou fila, X sair, I contra bot, W por a branca [x, z], C tacada [angulo, forca, efeito], A item na mao
     evento(id, t, a, b, c) {
       const j = S.j[id] ||= (toca(), novo()), k = lado(id), nu = (v, x, y) => typeof v === 'number' && isFinite(v) ? lim(v, x, y) : 0;
-      if (t === 'A') { const i = a === 1 || a === 2 ? a : 0; if (j.it !== i) { j.it = i; toca(); } return; }
+      if (t === 'A') { const i = a === 1 || a === 2 || a === 3 ? a : 0; if (j.it !== i) { j.it = i; toca(); } return; }
       if (t === 'E') { if (k >= 0) return; if (S.fi.includes(id)) { S.fi = S.fi.filter(i => i !== id); toca(); return; } if (S.f === 'livre') { senta(0, id); espera(); } else if (S.f === 'espera') { senta(S.l[0] ? 1 : 0, id); comeca(); } else { S.fi = [...S.fi, id]; toca(); } return; }
       if (t === 'X') return sai(id); if (k < 0) return;
       if (t === 'I') { if (S.f === 'espera') { bot(1 - k); comeca(); } }
