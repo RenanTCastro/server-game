@@ -44,6 +44,7 @@ Use HTTPS. O jogo troca sozinho para a conexão segura (wss).
 - Arquivos `.br` em `public`: cópias comprimidas, que deixam o jogo abrir mais rápido. Se você editar um arquivo, o servidor percebe e entrega a versão nova sem compressão.
 - `public/index.html`: o jogo.
 - `public/net.js`: conexão do modo online.
+- `public/som.js`: todos os sons e a música, gerados por código (sem arquivos de áudio).
 - `public/partida.js`: regras do modo Bomba (tempos, preços, recompensas, vitórias, local da bomba e nascimentos). O servidor e o jogo usam este mesmo arquivo; depois de mudar, reinicie o servidor.
 - Os outros `.js` em `public`: personagens e a biblioteca 3D.
 
