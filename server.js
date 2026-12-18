@@ -84,7 +84,7 @@ wss.on('connection', ws => {
       if (ws.sala) sair(ws);
       let s = salas.get(m.sala);
       if (s ? s.size >= (corrida.ehCorrida(m.sala) ? corrida.CR_.max : MAX_POR_SALA) : salas.size >= MAX_SALAS) return manda(ws, { t: 'cheia' });
-      if (!s) { salas.set(m.sala, s = new Map()); if (regras.ehBomba(m.sala)) { s.partida = regras.criaPartida(); s.ant = {}; } else if (corrida.ehCorrida(m.sala)) { s.partida = corrida.criaCorrida(); s.ant = {}; } }
+      if (!s) { salas.set(m.sala, s = new Map()); if (regras.ehBomba(m.sala)) { s.partida = regras.criaPartida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } else if (corrida.ehCorrida(m.sala)) { s.partida = corrida.criaCorrida(null, 0, regras.mapaDe(m.sala)); s.ant = {}; } }
       s.set(ws.id, { ws, d: {}, muda: null, ev: [] }); ws.sala = m.sala; ws.atrasado = false;
       manda(ws, { t: 'entrou', id: ws.id, j: tudo(s) });
       if (s.partida) manda(ws, { t: 'P', S: s.partida.S, a: relogio() });

@@ -6,15 +6,21 @@ export const CFG = {
   vitorias: 5, porEquipe: 5, dinheiro: 800, limite: 16000,
   abate: 300, vitoria: 3250, derrota: 1400, derrotaExtra: 500, derrotaMax: 3400, plantou: 300, plantouPerdeu: 800, desarmou: 300
 };
-export const LOCAIS = [{ n: '', x: 0, z: 0, r: 6 }];           // onde pode plantar (aceita mais de um)
-export const NASC = [{ x: -2, z: 39.6 }, { x: 1, z: -40 }], RAIO = 5; // nascimento de cada equipe
+// um item por mapa: onde pode plantar e onde cada equipe nasce. 0 = Praca Santa Isabel, 1 = Praca Sant'Ana
+export const LUGARES = [
+  { locais: [{ n: '', x: 0, z: 0, r: 6 }], nasc: [{ x: -2, z: 39.6 }, { x: 1, z: -40 }] },
+  { locais: [{ n: '', x: -1, z: 12, r: 6 }], nasc: [{ x: -13, z: -37.5 }, { x: -13.5, z: 69 }] }
+];
+export const mapaDe = codigo => codigo[1] === 'S' ? 1 : 0;     // a segunda letra da sala diz o mapa
+export const LOCAIS = LUGARES[0].locais.map(o => ({ ...o })), NASC = LUGARES[0].nasc.map(o => ({ ...o })), RAIO = 5; // os do mapa em uso na tela
 export const ITENS = { w2: 1300, w1: 2700, w3: 4750, c: 650, k: 400 }; // armas, colete, kit
 export const ehBomba = codigo => codigo[0] === 'X';            // salas do modo Bomba comecam com X
 
 const novo = () => ({ e: -1, v: 0, h: 0, c: 0, k: 0, w: 0, m: CFG.dinheiro, a: 0, d: 0, pl: 0, df: 0, g: 0, s: 0 });
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : 0;
 
-export function criaPartida(S0, desvio = 0) {
+export function criaPartida(S0, desvio = 0, mapa = 0) {
+  const { locais: LOCAIS, nasc: NASC } = LUGARES[mapa];
   const S = S0 || { e: 1, h: '', f: 'lobby', r: 0, T: 0, p: [0, 0], at: Math.random() < .5 ? 0 : 1, pe: [0, 0], j: {}, b: null, u: null, w: null, k: [] };
   if (S0) { if (S.T) S.T += desvio; if (S.u) S.u.t += desvio; }
   const pos = new Map(), chave = new Map(), fora = new Map(), espera = new Map(), prontos = new Set();
