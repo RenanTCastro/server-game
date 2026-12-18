@@ -660,7 +660,7 @@ function setW(b,q){b.parent.getWorldQuaternion(tq[0]).invert();b.quaternion.copy
 function arm(b,s,tgt,pole,fd,pn){const[u,f,h]=s>0?[b.uaL,b.faL,b.haL]:[b.uaR,b.faR,b.haR],A=.272,F=.248;const S=u.getWorldPosition(tv[3]),d=tv[4].copy(tgt).sub(S);let l=d.length();d.divideScalar(l);l=clamp(l,.12,.517);const ca=(A*A+l*l-F*F)/(2*A*l),sa=sqrt(max(0,1-ca*ca)),pp=tv[5].copy(pole).addScaledVector(d,-pole.dot(d)).normalize();const E=tv[6].copy(d).multiplyScalar(ca).addScaledVector(pp,sa),W=tv[7].copy(d).multiplyScalar(l).addScaledVector(E,-A).normalize();const N=tv[8].crossVectors(E,W).normalize();setW(u,q2(tq[1],E,N,X0[s],s>0?DN:UPV));u.updateMatrixWorld(true);setW(f,q2(tq[1],W,N,X0[s],s>0?DN:UPV));f.updateMatrixWorld(true);setW(h,q2(tq[1],fd,pn,X0[s],DN));h.updateMatrixWorld(true)}
 function newGuy(foe,w){const A=[0,0,1,.45,0,0,0,.2,0][w],c=CH[w].make(),g=new T.Mesh(ARM[1].g,gunM);g.castShadow=true;c.root.add(g);const fl=new T.Sprite(new T.SpriteMaterial({map:flT,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));fl.position.set(0,.042,.54);fl.visible=false;g.add(fl);c.gun=g;c.k=w;c.geo=CH[w].tint(null);c.pc=c.pp=0;c.fat=A;c.fl=fl;c.flT=0;c.ph=R()*6;c.rec=0;c.rel=0;c.rx=1;c.hy=0;
  if(foe){const b=new T.Mesh(new T.CylinderGeometry(A==1?.113:A?.092:.079,A==1?.111:A?.089:.075,.075,18,1,true),std({color:0xc8261a,side:T.DoubleSide,roughness:.8}));b.rotation.z=PI/2;b.position.set(A?.155:.075,A?-.012:-.004,0);c.b.uaL.add(b);const bar=new T.Sprite(new T.SpriteMaterial({color:0xff4a35,depthWrite:false,transparent:true}));bar.position.y=2.02;bar.scale.set(.6,.05,1);c.root.add(bar);c.bar=bar}
- arma(c,1);sc.add(c.root);return c}
+ arma(c,1);c.root.userData.gente=1;sc.add(c.root);return c}
 // o: yaw (facing), pitch, mf, ms (forward/side speed), dt
 function pose(c,o){const b=c.b,sp=hypot(o.mf,o.ms),back=o.mf<-.3,a=clamp(sp/5.5,0,1.05),dir=sp>.25?atan2(back?o.ms:-o.ms,abs(o.mf)+.0001):0;c.hy=lerp(c.hy,clamp(dir,-1.35,1.35),.18);c.ph+=o.dt*(back?-1:1)*(sp>.2?3.6+sp*1.35:0);c.rec=max(0,c.rec-o.dt*9);c.rx=lerp(c.rx,o.relax?1:0,1-Math.exp(-o.dt*(o.relax?5:16)));const s=sin(c.ph),k=cos(c.ph),A=.28*min(1,sp)+.62*a*(sp>.2?1:0);
  c.root.rotation.y=o.yaw;b.hips.position.y=.95-.018-.035*a+abs(k)*.035*a;b.hips.rotation.set(.05*a,c.hy,0);
@@ -694,7 +694,7 @@ const nomeT=(t,cor='#fff')=>{const[c,g]=cnv(384,72);g.font='800 44px "Nunito San
 const EYE=[1.6,.09];
 let inv=[{w:0,a:12},{w:1,a:30}],sl=1,uso=[],tem=new Set(),din=0;
 let hero,who=-1;const foes=[],MAXF=touch?5:8;for(let i=0;i<MAXF;i++)foes.push({c:null,on:false,x:0,z:0,y:0,yaw:0,hp:0});
-const drop=c=>{if(c){sc.remove(c.root);c.me.skeleton.dispose()}};
+const drop=c=>{if(c){c.root.removeFromParent();c.me.skeleton.dispose()}};
 // cada vaga de adversario usa um personagem diferente do escolhido, entre os ja carregados
 function fill(){const L=CHF.map((_,k)=>k).filter(k=>k!==who&&CH[k]);if(!L.length)return;foes.forEach((e,i)=>{if(e.on)return;const k=L[i%L.length];if(e.k===k)return;drop(e.c);e.c=newGuy(true,k);e.k=k;e.c.root.visible=false})}
 function cast(w){if(w===who)return;who=w;drop(hero);hero=newGuy(false,w);arma(hero,inv[sl].w);veste(hero,uso);for(const e of foes){if(e.c)e.c.root.visible=false;e.on=false}fill();mark_(w)}
@@ -705,7 +705,7 @@ cast(w0);CHF.forEach((_,i)=>$('q'+i).onclick=()=>choose(i));
 async function vendedor(l){const D=await import(l.f),K=makeChar(T,D.default);await K.ready;K.mat.envMapIntensity=.8;const c=K.make(),b=c.b;c.root.position.set(l.p[0],floorY(...l.p),l.p[1]);c.root.rotation.y=atan2(l.olha[0]-l.p[0],l.olha[1]-l.p[1]);l.c=c;l.yaw=c.root.rotation.y;
  b.uaR.rotation.z=l.sit?1.02:1.25;b.uaL.rotation.z=l.sit?-1.02:-1.25;b.faR.rotation.y=l.sit?1.1:.35;b.faL.rotation.y=l.sit?-1.1:-1.3;
  if(l.sit){b.hips.position.y=.64;for(const q of['L','R']){b['th'+q].rotation.set(-1.42,0,q=='L'?.16:-.16);b['sh'+q].rotation.x=1.38}const g=new T.Group(),m=std({color:0x2f6fb5,roughness:.6}),bx=(w,h,d,x,y,z)=>{const e=new T.Mesh(new T.BoxGeometry(w,h,d),m);e.position.set(x,y,z);e.castShadow=e.receiveShadow=true;g.add(e)};bx(.62,.05,.56,0,.45,-.05);bx(.60,.50,.05,0,.74,-.33);for(const x of[-.27,.27])for(const z of[-.29,.18])bx(.05,.45,.05,x,.225,z);c.root.add(g)}
- const n=nomeT(l.n+(l.sit?' · armas':' · roupas'),'#ffd95e');n.position.y=l.sit?1.72:2.02;c.root.add(n);sc.add(c.root)}
+ const n=nomeT(l.n+(l.sit?' · armas':' · roupas'),'#ffd95e');n.position.y=l.sit?1.72:2.02;c.root.add(n);c.root.userData.gente=1;sc.add(c.root)}
 (async()=>{for(const l of LOJAS)try{await vendedor(l)}catch{}for(let k=0;k<CHF.length;k++)if(!CH[k]){try{await need(k);fill()}catch{}await new Promise(r=>setTimeout(r,120))}})();
 const longe=(c,d)=>{const g=d>(leve?5:13)?c.geo.lo:c.geo.hi;if(c.me.geometry!==g)c.me.geometry=g;c.me.castShadow=d<30};
 const gone=()=>fim;
@@ -1378,7 +1378,7 @@ async function constroi2(){const a=sc.children.length,V2=VIDA2,w=(x,z)=>[x/S+507
  blk.fill(0);for(const o of obb)mark(o.x,o.z,hypot(o.hx,o.hz)+.3,(x,z)=>inO(o,x,z,.28));for(const c of cir)if(c!==bizV.c)mark(c[0],c[1],c[2]+.3,(x,z)=>hypot(x-c[0],z-c[1])<c[2]+.25);
  for(let k=0;k<blk.length;k++){const[x,z]=gp(k);if(x<LIM.x0+1||x>LIM.x1-1||z<LIM.z0+1||z>LIM.z1-1)blk[k]=1}
  troca_l(START,V2.START);reach=flow(...START);troca_l(PRN,V2.PRN);fitaZ();
- const g=new T.Group();for(const o of sc.children.slice(a))g.add(o);sc.add(g);gruposM[1]=g;
+ const g=new T.Group();for(const o of sc.children.slice(a))if(!o.userData.gente&&o!==bombaG)g.add(o);sc.add(g);gruposM[1]=g;
  // desenho do minimapa
  const[c,q]=cnv(1040,1040);q.translate(520,520);q.scale(4,4);const f=(p,k)=>{q.fillStyle=k;q.beginPath();p.forEach((v,i)=>i?q.lineTo(...v):q.moveTo(...v));q.closePath();q.fill()};q.fillStyle='#d3b284';q.fillRect(-130,-130,260,260);f([[-17,-60],[-9.6,-60],[-9,-29],[19,-20],[24,-7],[14.5,21],[12,26.5],[4,46],[-1,66.5],[10.5,71],[9.5,85],[-8,85],[-13,98],[-17,118],[-37,118],[-37,84.5],[-60,84.5],[-60,79.4],[-28.8,79.2],[-27.4,61],[-24,50],[-22,40],[-19.8,25],[-17,10]],'#e8dcc4');f([[-19,39.5],[-4.6,41.6],[-11.6,65.6],[-22.4,63.4]],'#a9cdb2');for(const p of CALC_2)f(p,'#f3ead6');f(PRACA_2,'#fff6df');f(GRAMA_2,'#6f9a4a');f([[-20,-13],[19,-13],[19,12.5],[-20,12.5]].map(p=>glo(Q2,...p)),'#e9bf55');f([[-15,-8],[15,-8],[15,8],[-15,8]].map(p=>glo(Q2,...p)),'#4f6b86');
  for(const o of obb)if(o.hz>3&&!o.v){q.save();q.translate(o.x,o.z);q.rotate(-atan2(o.s,o.c));q.fillStyle=o.h>10?'#8e3a22':'#b5654a';q.fillRect(-o.hx,-o.hz,o.hx*2,o.hz*2);q.restore()}q.fillStyle='#2b241cc0';q.fillRect(-130,-130,260,LIM.z0+130);q.fillRect(-130,LIM.z1,260,130-LIM.z1);q.fillRect(-130,LIM.z0,LIM.x0+130,LIM.z1-LIM.z0);q.fillRect(LIM.x1,LIM.z0,130-LIM.x1,LIM.z1-LIM.z0);bm2=c}
