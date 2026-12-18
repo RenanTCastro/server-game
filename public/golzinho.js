@@ -1,7 +1,7 @@
 // Golzinho em equipes, de 1 contra 1 ate 4 contra 4. O mesmo arquivo roda no servidor (Node) e no navegador.
 // Tudo em coordenadas do campo: u = comprimento, v = largura, h = altura. Equipe 0 ataca o gol de u positivo, equipe 1 o de u negativo.
 // Quem comanda move a bola e os bots; cada jogador move o proprio boneco e manda pedidos (chute, toque, carrinho).
-export const CG = { gols: 3, saida: 2.2, festa: 3.6, fim: 30, inicio: 3, max: 8, raio: .13, pega: .85, carrinho: .62, levanta: .5, espera: 2.2, caido: 1.1 };
+export const CG = { gols: 3, saida: 2.2, festa: 3.6, fim: 30, inicio: 3, max: 8, raio: .13, pega: .85, carrinho: .62, levanta: .75, espera: 3.4, caido: .75 };
 export const ehGol = codigo => codigo[0] === 'G';            // salas de golzinho comecam com G
 export const CAMPOS = [{ x: -5, z: -60, r: 65 * Math.PI / 180, hx: 12, hz: 4.8, gw: 1.15, gh: 1.35 }, { x: 27, z: 40.6, r: -.3217, hx: 14.7, hz: 8.2, gw: 1.55, gh: 2.2 }];
 const RUA = [[0, 1, 3, 4, 9], [2, 5, 6, 7, 8]], ehBot = id => id[0] === '~';
@@ -71,10 +71,11 @@ export function criaGolzinho(S0, desvio = 0, mapa = 0) {
   }
   function carrinho(id, ang) { const p = pe(id); if (S.f !== 'acao' || !podeJogar(p) || agora < p.cd || S.d === id) return; p.sl = agora + CG.carrinho * 1000; p.rec = p.sl + CG.levanta * 1000; p.cd = agora + CG.espera * 1000; p.sx = Math.cos(ang); p.sy = Math.sin(ang); p.feito = 0; diz('r', id); }
   function deslizando(id) { // pe na bola durante o carrinho
-    const p = pe(id), j = S.j[id], dono = S.d, fu = p.u + p.sx * .55, fv = p.v + p.sy * .55; if (p.feito) return;
-    if (B[2] < .7 && hyp(B[0] - fu, B[1] - fv) < .95 && (!dono || S.j[dono]?.e !== j.e)) {
-      p.feito = 1; const a = Math.atan2(p.sy, p.sx) + (Math.random() - .5) * .9; if (dono) { const q = pe(dono); q.cai = agora + CG.caido * 1000; q.nao = q.cai; j.g++; diz('q', dono, id); }
-      S.d = ''; B[3] = Math.cos(a) * 7.5; B[4] = Math.sin(a) * 7.5; B[5] = 1.2; if (id !== ult) { penult = ult; ult = id; } p.nao = agora + 250; diz('b', id);
+    const p = pe(id), j = S.j[id], dono = S.d, fu = p.u + p.sx * .55, fv = p.v + p.sy * .55; if (p.feito || p.sl - agora < CG.carrinho * 280) return; // so pega no comeco do carrinho
+    if (B[2] < .7 && hyp(B[0] - fu, B[1] - fv) < (dono ? .62 : .85) && (!dono || S.j[dono]?.e !== j.e)) {
+      p.feito = 1; if (dono && Math.random() > .6) return; // quem esta com a bola escapa 4 em cada 10
+      const a = Math.atan2(p.sy, p.sx) + (Math.random() - .5) * .9; if (dono) { const q = pe(dono); q.cai = agora + CG.caido * 1000; q.nao = q.cai; j.g++; diz('q', dono, id); }
+      S.d = ''; B[3] = Math.cos(a) * 5; B[4] = Math.sin(a) * 5; B[5] = 1.2; if (id !== ult) { penult = ult; ult = id; } p.nao = agora + 250; diz('b', id);
     }
   }
 
@@ -97,7 +98,7 @@ export function criaGolzinho(S0, desvio = 0, mapa = 0) {
         const dono = S.d && S.j[S.d], bu = dono ? pe(S.d).u : B[0] + B[3] * .45, bv = dono ? pe(S.d).v : B[1] + B[4] * .45, db = hyp(bu - p.u, bv - p.v), gol_ = chega[e].goleiro === id;
         if (dono?.e === e) { const k = (j.s % 2 ? 1 : -1), f = gol_ ? 0 : 1; tu = f ? lim(pe(S.d).u + L * (2.5 + (j.s % 3) * 1.8), -C.hx + 1.2, C.hx - 2) : meuG + L * C.hx * .45; tv = f ? lim(k * C.hz * .55 + Math.sin(agora / 900 + j.s * 2) * 1.2, -C.hz + .7, C.hz - .7) : B[1] * .3; vel = f ? 4.7 : 3.8; }
         else if (chega[e].perto === id || agora < (p.espera || 0) && !dono) {
-          tu = bu - (dono ? L * .35 : 0); tv = bv; vel = 5.35; if (dono && db < 1.9 && agora >= p.cd && agora - desde > 500 && Math.random() < dt * .75) return carrinho(id, Math.atan2(pe(S.d).v + pe(S.d).y * .25 - p.v, pe(S.d).u + pe(S.d).x * .25 - p.u));
+          tu = bu - (dono ? L * .35 : 0); tv = bv; vel = 5.35; if (dono && db < 1.9 && agora >= p.cd && agora - desde > 500 && Math.random() < dt * .4) return carrinho(id, Math.atan2(pe(S.d).v + pe(S.d).y * .25 - p.v, pe(S.d).u + pe(S.d).x * .25 - p.u));
           if (!S.d && hyp(B[0] - p.u, B[1] - p.v) < 1 && Math.abs(golA - p.u) < 5 && Math.random() < dt * 5) return chuta(id, .45, Math.atan2(-p.v, golA - p.u), .03);
         } else if (gol_) { const du = Math.max(.9, Math.min(2.8, Math.abs(bu - meuG) * .22)); tu = meuG + L * du; tv = lim(bv * .34 * (C.gw / 1.2), -C.gw * 1.1, C.gw * 1.1); vel = db < 7 ? 5 : 3.6; }
         else { tu = (bu + meuG) / 2 + L * (j.s % 2) * 1.2; tv = lim(bv * .5 + (j.s % 2 ? 1 : -1) * 2, -C.hz + .7, C.hz - .7); vel = 4.5; }
