@@ -19,9 +19,9 @@ export function andaPipa(k, c, dt, vz) {
     else { vira_ = vira(m.d * 1.5 - k.th) * 12; alvo = 21; if (m.u > .5) k.m = null; } }
   else if (Math.abs(c.a) > .06) vira_ = c.a * 3.5; else vira_ = -vira(k.th) * (c.p > .3 ? .35 : 1.3);
   k.th = vira(k.th + vira_ * dt); k.v += (alvo - k.v) * Math.min(1, dt * 5);
-  const cel = Math.max(.3, Math.cos(k.el)), sobe = Math.cos(k.th), fr = sobe > 0 ? lim((1.12 - k.el) / .4, 0, 1) : 1, da = vira(k.az - vz);
+  const cel = Math.max(.3, Math.cos(k.el)), sobe = Math.cos(k.th), fr = sobe > 0 ? lim((.98 - k.el) / .4, 0, 1) : 1, da = vira(k.az - vz);
   k.az += k.v * Math.sin(k.th) / (k.L * cel) * dt - da * (.08 + .7 * Math.max(0, Math.abs(da) - .9)) * dt;
-  k.el += k.v * sobe * fr / k.L * dt + ((c.p < 0 ? .52 : .72) - k.el) * (k.el > 1.05 ? 1.2 : .18) * dt - (c.p < 0 ? .05 : 0) * dt;
+  k.el += k.v * sobe * fr / k.L * dt + ((c.p < 0 ? .48 : .62) - k.el) * (k.el > .95 ? 1.4 : .18) * dt - (c.p < 0 ? .05 : 0) * dt;
   const L0 = k.L; k.L = lim(k.L - (c.p > 0 ? 4.5 : 8) * c.p * dt, CP.lmin, CP.lmax); k.w = Math.abs(k.L - L0) / Math.max(dt, .001) + (k.m?.t === 'c' ? 7 : 0);
   const min = Math.asin(Math.min(.9, 3.2 / k.L)); if (k.el < min) { k.el = min; if (Math.cos(k.th) < 0) k.th = vira(k.th + vira(-k.th) * Math.min(1, dt * 9)); } k.el = Math.min(k.el, 1.3);
   k.ac += vira(k.th - th0); k.act += dt; if (k.act > 2.4 || k.ac * vira_ < 0 && Math.abs(vira_) > 1) { k.act = 0; k.ac = 0; } // quanto ja girou sem parar
@@ -54,7 +54,7 @@ export function criaPipa(S0, desvio = 0, mapa = 0, pre = '', praca = false) {
   function cerebro(i, m, dt, P) { // o bot passeia, escolhe uma linha e passa a dele por cima
     const j = S.j[i]; if (!j.up) { if (agora >= j.vt && S.f === 'acao') { j.up = 1; j.h = 100; hp.set(i, 100); novo.set(i, agora + 2500); m.k = novaPipa(vz); m.t = 4 + R() * 4; m.al = ''; toca(); } return; }
     const k = m.k ||= novaPipa(vz); m.t -= dt; if (m.t < 0) { const L = [...P.keys()].filter(q => q !== i && S.j[q]?.up); if (m.al || !L.length) { m.al = ''; m.t = 6 + R() * 8 * (1.3 - m.dif); m.L = 30 + R() * 35; } else { const hu = L.filter(q => !ehBot(q)); m.al = R() < .35 && hu.length ? hu[R() * hu.length | 0] : L[R() * L.length | 0]; m.t = 4 + R() * 4; } }
-    m.fa += dt; let azd = vz + Math.sin(m.fa * .35 + m.x) * .45, eld = .70 + Math.sin(m.fa * .5 + m.z) * .22, Ld = m.L, forte = .3; const a = m.al && P.get(m.al);
+    m.fa += dt; let azd = vz + Math.sin(m.fa * .35 + m.x) * .45, eld = .60 + Math.sin(m.fa * .5 + m.z) * .22, Ld = m.L, forte = .3; const a = m.al && P.get(m.al);
     if (a) { const f = .74, x = a.m[0] + (a.k[0] - a.m[0]) * f - m.x, y = a.m[1] + (a.k[1] - a.m[1]) * f - CP.mao, z = a.m[2] + (a.k[2] - a.m[2]) * f - m.z, h = Math.hypot(x, z); azd = Math.atan2(x, z) + Math.sin(m.fa * 1.7) * .13; eld = lim(Math.atan2(y, h), .15, 1.1) + Math.cos(m.fa * 1.3) * .05; Ld = lim(Math.hypot(h, y) * 1.2, CP.lmin + 2, CP.lmax); forte = m.dif; }
     const x = vira(azd - k.az) * Math.cos(k.el), y = eld - k.el, dd = Math.hypot(x, y), de = vira(Math.atan2(x, y) - k.th), longe = dd > .05; m.mn -= dt; if (m.mn < 0) { m.mn = 5 + R() * 8; if (R() < .6) k.m = { t: a && R() < .6 ? 'c' : 'l', u: 0, d: R() < .5 ? -1 : 1 }; }
     andaPipa(k, { a: longe ? lim(de * 1.5, -1, 1) : 0, p: k.L > Ld + 2 ? forte : k.L < Ld - 2 ? -.75 : longe ? forte * .6 : 0 }, dt, vz);
