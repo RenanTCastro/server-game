@@ -2,7 +2,7 @@
 // Cada lutador move o proprio boneco e manda pedidos (soco, defesa, esquiva); quem comanda decide o que acertou.
 export const CX = { round: 60, rounds: 3, pausa: 8, conta: 3.4, espera: 15, volta: 1.5, festa: 9, max: 10, meio: 2.55, alto: .95, perto: .82, quedas: 3 };
 export const ehBoxe = codigo => codigo[0] === 'L';             // salas de boxe comecam com L
-export const RINGUES = [{ x: -19, z: 31, r: 140 * Math.PI / 180 }, { x: 27, z: 40.6, r: -.3217 }];
+export const RINGUES = [{ x: -19, z: 31, r: 140 * Math.PI / 180 }, { x: 27, z: 40.6, r: -.3217 }, { x: 8, z: -32, r: 0 }]; // o terceiro e o do Explorar na Praca Sant'Ana: la a quadra tem a sinuca
 // t: quando o soco chega; fim: quando o braco volta; d: dano; st: folego; a: alcance entre os dois corpos
 export const SOCOS = { j: { t: .15, fim: .34, d: 2.9, st: 5, a: 1.34 }, d: { t: .23, fim: .56, d: 5.8, st: 11, a: 1.38 }, g: { t: .30, fim: .70, d: 8.2, st: 15, a: 1.14 }, u: { t: .34, fim: .80, d: 10, st: 18, a: 1.04 } };
 const ehBot = id => id[0] === '~', hyp = Math.hypot, lim = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 100) / 100, R = Math.random;
@@ -10,7 +10,7 @@ const novo = () => ({ e: -1, v: 1, h: 100, a: 0, d: 0, g: 0, n: 0, ch: -1, sq: 0
 export const doRingue = (C, x, z) => { const a = x - C.x, b = z - C.z, c = Math.cos(C.r), s = Math.sin(C.r); return [a * c - b * s, a * s + b * c]; };
 export const noMundo = (C, u, v) => { const c = Math.cos(C.r), s = Math.sin(C.r); return [C.x + u * c + v * s, C.z - u * s + v * c]; };
 
-export function criaBoxe(S0, desvio = 0, mapa = 0) {
+export function criaBoxe(S0, desvio = 0, mapa = 0, pre = '') {
   const C = RINGUES[mapa], S = S0 || { mm: 1, bx: 1, e: 1, h: '', f: 'livre', r: 0, T: 0, p: [0, 0], q: 1, al: 0, at: -1, j: {}, o: {}, l: [null, null], fi: [], qd: null, b: null, u: null, w: null, k: [] };
   if (S0 && S.T) S.T += desvio;
   const nq = () => ({ u: 0, v: 0, x: 0, y: 0, act: null, ate: 0, e0: 0, e1: 0, cdE: 0, gAte: 0, imune: 0, ult: 0, reg: 0, b: { dif: .3, prox: 0, fila: [], lado: 1, tl: 0, viu: 0, sobe: 6 } }), Q = [nq(), nq()], roupa = new Map();
@@ -22,7 +22,7 @@ export function criaBoxe(S0, desvio = 0, mapa = 0) {
   function senta(k, id) { S.l[k] = { i: id, hp: 100, st: 100, kd: 0, pt: 0, c: 0, bl: 0, rp: 0, rk: 0 }; S.j[id].e = k; toca(); }
   function tira(k) { const l = S.l[k]; if (!l) return; if (ehBot(l.i)) { delete S.j[l.i]; delete S.o[l.i]; } else if (S.j[l.i]) { S.j[l.i].e = -1; S.j[l.i].n++; } S.l[k] = null; toca(); }
   function bot(k) { // adversario de mentira: fica mais forte a cada vitoria seguida de quem esta no ringue
-    let i; do i = '~' + conta++; while (S.j[i]); const u = new Set(Object.keys(S.j).map(q => roupa.get(q) ?? S.j[q].ch)), L = [7, 1, 3, 9, 4, 6, 5, 8, 2, 0].filter(c => !u.has(c)), o = S.l[1 - k];
+    let i; do i = '~' + pre + conta++; while (S.j[i]); const u = new Set(Object.keys(S.j).map(q => roupa.get(q) ?? S.j[q].ch)), L = [7, 1, 3, 9, 4, 6, 5, 8, 2, 0].filter(c => !u.has(c)), o = S.l[1 - k];
     S.j[i] = { ...novo(), ch: L[R() * Math.min(L.length, 6) | 0] ?? 7 }; senta(k, i); Q[k].b = { dif: Math.min(1, .04 + .18 * (S.j[o?.i]?.sq || 0)), prox: 0, fila: [], lado: 1, tl: 0, viu: 0, sobe: 6 };
   }
   function poe() { // cada um no seu canto, de frente para o outro

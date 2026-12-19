@@ -31,7 +31,7 @@ export const livreEm = (b, x, z, r = CN.r) => Math.abs(x) <= CN.L - r && Math.ab
 export const noMundoN = (C, u, v) => { const c = Math.cos(C.r), s = Math.sin(C.r); return [C.x + u * c + v * s, C.z - u * s + v * c]; };
 
 const novo = () => ({ e: -1, v: 1, h: 100, a: 0, d: 0, g: 0, n: 0, ch: -1, sq: 0, it: 0 });
-export function criaSinuca(S0, desvio = 0, mapa = 0) {
+export function criaSinuca(S0, desvio = 0, mapa = 0, pre = '') {
   const C = MESAS[mapa], S = S0 || { mm: 1, sn: 1, e: 1, h: '', f: 'livre', r: 0, T: 0, p: [0, 0], q: 1, al: 0, at: -1, j: {}, o: {}, l: [null, null], fi: [], vz: 0, b: Array(16).fill(null), t: null, bm: 0, q1: 0, u: null, w: null, k: [] };
   if (S0) { if (S.T) S.T += desvio; if (S.t) S.t = { ...S.t, t0: S.t.t0 + desvio }; }
   let suja = true, agora = 0, evN = S.k.reduce((a, q) => Math.max(a, q[0]), 0), conta = 0, tn = S.t?.n || 0, tb = 0, plano = null, sai0 = 0; const roupa = new Map();
@@ -40,7 +40,7 @@ export function criaSinuca(S0, desvio = 0, mapa = 0) {
 
   function senta(k, id) { S.l[k] = { i: id, g: -1 }; S.j[id].e = k; toca(); }
   function tira(k) { const l = S.l[k]; if (!l) return; if (ehBot(l.i)) { delete S.j[l.i]; delete S.o[l.i]; } else if (S.j[l.i]) { S.j[l.i].e = -1; S.j[l.i].n++; } S.l[k] = null; toca(); }
-  function bot(k) { let i; do i = '~' + conta++; while (S.j[i]); const u = new Set(Object.keys(S.j).map(q => roupa.get(q) ?? S.j[q].ch)), L = [1, 3, 8, 4, 9, 6, 5, 2, 0].filter(c => !u.has(c)); S.j[i] = { ...novo(), ch: L[R() * Math.min(L.length, 6) | 0] ?? 1 }; senta(k, i); }
+  function bot(k) { let i; do i = '~' + pre + conta++; while (S.j[i]); const u = new Set(Object.keys(S.j).map(q => roupa.get(q) ?? S.j[q].ch)), L = [1, 3, 8, 4, 9, 6, 5, 2, 0].filter(c => !u.has(c)); S.j[i] = { ...novo(), ch: L[R() * Math.min(L.length, 6) | 0] ?? 1 }; senta(k, i); }
   const dif = k => Math.min(1, .15 + .2 * (S.j[S.l[1 - k]?.i]?.sq || 0));
   function arma() {
     const r = CN.r, b = Array(16).fill(null), L = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15].sort(() => R() - .5), v = []; b[0] = [-.5, 0];
