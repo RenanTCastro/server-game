@@ -6,8 +6,8 @@ export const VALORES = ['4', '5', '6', '7', 'Q', 'J', 'K', 'A', '2', '3']; // da
 export const NAIPES = ['ouros', 'espadas', 'copas', 'paus'];               // ordem das manilhas, paus (zap) em cima
 export const GRITO = { 3: 'TRUCO!', 6: 'SEIS!', 9: 'NOVE!', 12: 'DOZE!' };
 // carta = valor * 4 + naipe; -1 = virada para baixo
-export const manilha = vira => (Math.floor(vira / 4) + 1) % 10;
-export const forca = (c, vira) => c < 0 ? -1 : Math.floor(c / 4) === manilha(vira) ? 100 + c % 4 : Math.floor(c / 4);
+export const manilha = vira => { const v = Math.floor(vira / 4); return v >= 8 ? 0 : v + 1; }; // virou 2 ou 3: manilha e o 4
+export const forca = (c, vira) => c < 0 ? -1 : Math.floor(c / 4) === manilha(vira) ? 100 + c % 4 : c; // mesmo valor: ganha o naipe maior, nao empata
 // sinais para o parceiro
 export const SINAIS = ['Tenho o zap (paus)', 'Tenho a de copas', 'Tenho a espadilha', 'Tenho a pica-fumo (ouros)', 'Tenho um 3', 'Não tenho nada', 'Pode pedir truco!'];
 const SOBE = { 1: 3, 3: 6, 6: 9, 9: 12 }, dupla = s => s % 2, ORDEM = [0, 2, 1, 3, 4, 5, 6, 7], BOTS = [1, 7, 4, 8, 9, 2, 5, 3];
@@ -73,7 +73,7 @@ export function criaTruco(S0, desvio = 0, mapa = 0, H0 = null) {
   function sinal(s, c) { if (!['joga', 'vaza', 'resp'].includes(S.f) || S.fe || !(c >= 0 && c < SINAIS.length) || agora - (ultS.get(s) || -9e9) < 1500) return; ultS.set(s, agora); n++; for (const p of amigos(s)) H.s[p] = [...H.s[p].filter(q => q[1] !== s), [n, s, c]]; diz('s', s); }
 
   /* ---- bots ---- */
-  const nota = c => { const f = forca(c, S.vi), v = f >= 100 ? .82 + .055 * (f - 100) : [.03, .04, .06, .08, .11, .15, .22, .34, .48, .66][f]; return v ** (N() / 4); }; // mais gente na mesa, cada carta vale menos
+  const nota = c => { const f = forca(c, S.vi), v = f >= 100 ? .82 + .055 * (f - 100) : [.03, .04, .06, .08, .11, .15, .22, .34, .48, .66][f >> 2] + (f & 3) * .006; return v ** (N() / 4); }; // mais gente na mesa, cada carta vale menos
   function chance(s) { // chance aproximada de a dupla ganhar a mao
     const t = dupla(s), q = H.m[s].map(nota).sort((a, b) => b - a), aj = 1 - amigos(s).reduce((a, p) => { const x = H.s[s].find(q => q[1] === p)?.[2]; return a * (1 - (x === undefined || x > 5 ? .13 : x < 4 ? .30 - .03 * x : x === 4 ? .14 : .02) * (N() > 4 ? .8 : 1)); }, 1), u = a => a === undefined ? 0 : 1 - (1 - a) * (1 - aj), [a, b, c] = [u(q[0]), u(q[1]), u(q[2])], v = S.hz, meu = S.ms.find(k => k[0] === s);
     if (!v.length) return S.ms.length && meu ? 1 - (1 - a) * (1 - b) * .9 : a * b + b * c + a * c - 2 * a * b * c;
@@ -83,9 +83,9 @@ export function criaTruco(S0, desvio = 0, mapa = 0, H0 = null) {
     const m = H.m[s], o = m.map((c, i) => [forca(c, S.vi), i]).sort((a, b) => a[0] - b[0]), t = dupla(s);
     if (!S.ms.length) { if (S.hz.length === 1 && S.hz[0] === t && o.length === 2 && Math.random() < .7) return o[0][1]; return S.hz.length || o[2]?.[0] < 100 ? o[o.length - 1][1] : o[1][1]; }
     const fo = S.ms.map(q => forca(q[1], S.vi)), mx = Math.max(...fo), donos = new Set(S.ms.filter((q, i) => fo[i] === mx).map(q => dupla(q[0])));
-    if (donos.size === 1 && donos.has(t) && (S.ms.length === N() - 1 || mx >= 8)) return o[0][1];              // parceiro ja esta ganhando
+    if (donos.size === 1 && donos.has(t) && (S.ms.length === N() - 1 || mx >= 32)) return o[0][1];              // parceiro ja esta ganhando
     const g = o.find(q => q[0] > mx); if (g) return g[1];
-    const e = o.find(q => q[0] === mx); if (e && (S.hz[0] === t || !S.hz.length && mx >= 8)) return e[1]; // empatar tambem serve
+    const e = o.find(q => q[0] === mx); if (e && (S.hz[0] === t || !S.hz.length && mx >= 32)) return e[1]; // empatar tambem serve
     return o[0][1];
   }
   const R = () => Math.random();
@@ -100,7 +100,7 @@ export function criaTruco(S0, desvio = 0, mapa = 0, H0 = null) {
   function age() { // um bot por vez, com um tempo para pensar; gente que demora demais joga no automatico
     const c = [S.r, S.f, S.v, S.ms.length, S.hz.length, S.val, S.pe?.v].join(); if (c !== chave) {
       chave = c; tb = agora + 1100 + R() * 1500;
-      if (S.f === 'joga' && !S.hz.length && !S.ms.length && !S.fe && S.val === 1) for (let s = 0; s < N(); s++) if (!S.L[s].i && amigos(s).some(q => S.L[q].i) && R() < .8) { const f = H.m[s].map(k => forca(k, S.vi)).sort((a, b) => b - a)[0]; n++; for (const p of amigos(s)) H.s[p] = [...H.s[p].filter(q => q[1] !== s), [n, s, f >= 100 ? 103 - f : f === 9 ? 4 : 5]]; diz('s', s); }
+      if (S.f === 'joga' && !S.hz.length && !S.ms.length && !S.fe && S.val === 1) for (let s = 0; s < N(); s++) if (!S.L[s].i && amigos(s).some(q => S.L[q].i) && R() < .8) { const f = H.m[s].map(k => forca(k, S.vi)).sort((a, b) => b - a)[0]; n++; for (const p of amigos(s)) H.s[p] = [...H.s[p].filter(q => q[1] !== s), [n, s, f >= 100 ? 103 - f : f >> 2 === 9 ? 4 : 5]]; diz('s', s); }
       if (S.f === 'resp' && gente(1 - S.pe.t)) for (let s = 0; s < N(); s++) if (!S.L[s].i && dupla(s) !== S.pe.t) diz('f', s, chance(s) > .45 ? 1 : 0); // o bot parceiro da a opiniao
     }
     if (agora < tb) return; const venceu = agora >= S.T;
