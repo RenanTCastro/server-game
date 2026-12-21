@@ -41,7 +41,7 @@ let regras = null, corrida = null, truco = null, domino = null, mata = null, gol
 const carrega = f => import('data:text/javascript;base64,' + fs.readFileSync(path.join(PASTA, f)).toString('base64'));
 Promise.all([carrega('partida.js'), carrega('corrida.js'), carrega('truco.js'), carrega('domino.js'), carrega('mata.js'), carrega('golzinho.js'), carrega('boxe.js'), carrega('sinuca.js'), carrega('pipa.js'), carrega('praca.js')]).then(([m, c, t, d, mm, g, l, sn, pp, pr]) => { pipa = pp; praca = pr; sinuca = sn; boxe = l; gol = g; mata = mm; domino = d; regras = m; corrida = c; truco = t; servidor.listen(PORTA, () => console.log('Jogo em http://localhost:' + PORTA)); });
 const relogio = () => Math.round(performance.now());
-const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't', 'bo', 'pa', 'yt', 'ca', 'mi', 'mo', 'pi', 'bb']);
+const CAMPOS = new Set(['n', 'c', 'w', 'x', 'z', 'y', 'a', 'p', 'f', 's', 'o', 'h', 'm', 'k', 'd', 'al', 'pr', 'u', 'b', 'bz', 'rx', 'rl', 't', 'bo', 'pa', 'yt', 'ca', 'mi', 'mo', 'pi', 'bb', 'em']);
 const limpoSom = y => Array.isArray(y) && typeof y[0] === 'string' && /^[\w-]{11}$/.test(y[0]) && Number.isFinite(y[1]) ? [y[0], y[1]] : 0;
 const ehExp = c => c[0] === 'E'; // Explorar: a sinuca roda na sala; truco e dominó ficam nas salas T e D com as mesmas letras
 const salas = new Map(); // codigo -> Map(id -> {ws, d: estado completo, muda: campos novos, ev: eventos novos})
